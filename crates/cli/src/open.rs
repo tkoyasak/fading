@@ -66,7 +66,9 @@ fn open_here(sh: &Shell, abs_path: &str, line: Option<usize>) -> Result<()> {
         Some(n) => format!("{abs_path}:{n}"),
         None => abs_path.to_string(),
     };
-    cmd!(sh, "hx {target}").run().context("Failed to launch Helix")
+    cmd!(sh, "hx {target}")
+        .run()
+        .context("Failed to launch Helix")
 }
 
 // Open a file in Helix via Ghostty's AppleScript API.

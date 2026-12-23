@@ -13,12 +13,12 @@ cargo install --path crates/cli
 `open`, `new`, and `stats` share an optional `when` argument that selects the
 target month or day. It has four forms:
 
-| Form          | Meaning                                                       |
-| ------------- | ------------------------------------------------------------- |
-| _(omitted)_   | Today / the current month                                     |
-| `N`           | N months back — a bare number is always an offset, not a year |
-| `YYYY-MM`     | A specific month                                              |
-| `YYYY-MM-DD`  | A specific date                                               |
+| Form         | Meaning                                                       |
+| ------------ | ------------------------------------------------------------- |
+| _(omitted)_  | Today / the current month                                     |
+| `N`          | N months back — a bare number is always an offset, not a year |
+| `YYYY-MM`    | A specific month                                              |
+| `YYYY-MM-DD` | A specific date                                               |
 
 ### `headlock open [when]`
 
