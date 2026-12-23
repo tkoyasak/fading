@@ -20,55 +20,55 @@ target month or day. It has four forms:
 | `YYYY-MM`    | A specific month                                              |
 | `YYYY-MM-DD` | A specific date                                               |
 
-### `headlock open [when]`
+### `hl open [when]`
 
 Open a headlock entry file in Helix editor.
 
 ```bash
-headlock open              # Current month, jump to today's heading
-headlock open 12           # 12 months back, jump to the 1st
-headlock open 2025-01      # Specific month, jump to the 1st
-headlock open 2025-01-15   # Specific date, jump to that heading
+hl open              # Current month, jump to today's heading
+hl open 12           # 12 months back, jump to the 1st
+hl open 2025-01      # Specific month, jump to the 1st
+hl open 2025-01-15   # Specific date, jump to that heading
 ```
 
-### `headlock new [when]`
+### `hl new [when]`
 
 Create a new monthly entry file. Idempotent — skips if the entry already
 exists. A date (`YYYY-MM-DD`) is rejected.
 
 ```bash
-headlock new              # Current month
-headlock new 12           # 12 months back
-headlock new 2025-01      # Specific month
+hl new              # Current month
+hl new 12           # 12 months back
+hl new 2025-01      # Specific month
 ```
 
-### `headlock stats [when]`
+### `hl stats [when]`
 
 Show a contribution calendar for the past 365 days of journal writing activity.
 
 ```bash
-headlock stats             # Past year up to today
-headlock stats 1           # Past year up to the end of last month
-headlock stats 2025-01     # Past year up to 2025-01-31
-headlock stats 2025-01-15  # Past year up to 2025-01-15
+hl stats             # Past year up to today
+hl stats 1           # Past year up to the end of last month
+hl stats 2025-01     # Past year up to 2025-01-31
+hl stats 2025-01-15  # Past year up to 2025-01-15
 ```
 
 Activity is scaled relative to the busiest day: its character count fills the
 cell, and the range up to it is split into four equal bands.
 
-### `headlock get`
+### `hl get`
 
 Download the git bundle from R2 and fetch into the local repository.
 
-### `headlock put`
+### `hl put`
 
 Upload the git bundle to R2.
 
-### `headlock notify`
+### `hl notify`
 
 Display a macOS notification. Clicking "Open" opens today's entry in Helix.
 
-### `headlock ls`
+### `hl ls`
 
 Start the headlock language server.
 

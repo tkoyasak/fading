@@ -12,9 +12,9 @@ impl zed::Extension for HeadlockExtension {
         _language_server_id: &zed::LanguageServerId,
         worktree: &zed::Worktree,
     ) -> zed::Result<zed::Command> {
-        match worktree.which("headlock") {
+        match worktree.which("hl") {
             Some(path) => Ok(zed::Command::new(path).arg("ls")),
-            None => Err("`headlock` bin not found.".to_string()),
+            None => Err("`hl` bin not found.".to_string()),
         }
     }
 }

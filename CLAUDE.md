@@ -32,7 +32,7 @@ modified = 2026-01-15
 
 Rust workspace (Edition 2024, MSRV 1.93.0).
 
-- `crates/cli`: `headlock-cli` — CLI binary (open, new, stats, get, put, notify, ls commands)
+- `crates/cli`: `headlock-cli` — CLI binary `hl` (open, new, stats, get, put, notify, ls commands)
 - `crates/ls`: `headlock-ls` — Language server (sync, code actions, diagnostics)
 - `crates/zed`: `headlock-zed` — Zed editor extension (cdylib)
 - `crates/xtask`: `xtask` — developer tasks (fixture generation)

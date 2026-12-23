@@ -7,5 +7,5 @@ authors = ["tkoyasak"]
 repository = "https://github.com/tkoyasak/headlock"
 
 [language_servers.headlock]
-name = "headlock ls"
+name = "hl ls"
 language = "Markdown"

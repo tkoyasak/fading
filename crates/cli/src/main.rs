@@ -52,15 +52,15 @@ pub trait Cmd {
 
 fn cmd_run() -> anyhow::Result<()> {
     let ctx = Ctx::new()?;
-    let flags = Headlock::from_env()?;
+    let flags = Hl::from_env()?;
     match flags.subcommand {
-        HeadlockCmd::Open(open) => open.run(ctx),
-        HeadlockCmd::New(new) => new.run(ctx),
-        HeadlockCmd::Stats(stats) => stats.run(ctx),
-        HeadlockCmd::Get(get) => get.run(ctx),
-        HeadlockCmd::Put(put) => put.run(ctx),
-        HeadlockCmd::Notify(notify) => notify.run(ctx),
-        HeadlockCmd::Ls(ls) => ls.run(ctx),
+        HlCmd::Open(open) => open.run(ctx),
+        HlCmd::New(new) => new.run(ctx),
+        HlCmd::Stats(stats) => stats.run(ctx),
+        HlCmd::Get(get) => get.run(ctx),
+        HlCmd::Put(put) => put.run(ctx),
+        HlCmd::Notify(notify) => notify.run(ctx),
+        HlCmd::Ls(ls) => ls.run(ctx),
     }
 }
 

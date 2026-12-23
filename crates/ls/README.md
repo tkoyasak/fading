@@ -41,7 +41,7 @@ Only single-root workspaces are supported.
 Via `headlock-cli`:
 
 ```bash
-headlock ls
+hl ls
 ```
 
 ### Editor Configuration
@@ -52,7 +52,7 @@ Add to `~/.config/helix/languages.toml`:
 
 ```toml
 [language-server.headlock]
-command = "headlock"
+command = "hl"
 args = ["ls"]
 
 [[language]]

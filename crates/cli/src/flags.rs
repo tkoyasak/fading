@@ -5,7 +5,7 @@ use jiff::{ToSpan, Zoned, civil::Date};
 
 xflags::xflags! {
     /// CLI for the `headlock` language
-    cmd headlock {
+    cmd hl {
 
         /// Open an entry in Helix
         cmd open {

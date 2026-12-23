@@ -1,7 +1,7 @@
 use-grammars = { only = ["markdown"] }
 
 [language-server.headlock]
-command = "headlock"
+command = "hl"
 args = ["ls"]
 
 [[language]]
