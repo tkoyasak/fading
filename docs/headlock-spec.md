@@ -1,6 +1,6 @@
-# Fading Spec
+# Headlock Spec
 
-Fading is a Markdown dialect for journaling. Each file covers one calendar month.
+Headlock is a Markdown dialect for journaling. Each file covers one calendar month.
 
 ## File Layout
 
@@ -88,4 +88,4 @@ The placeholder preserves blank lines when running a Markdown formatter (e.g. ox
 
 ## Formatting
 
-Fading files are CommonMark-compatible and can be formatted with standard Markdown formatters. The `<!-- -->` placeholder ensures empty days survive formatting without losing their visual separation.
+Headlock files are CommonMark-compatible and can be formatted with standard Markdown formatters. The `<!-- -->` placeholder ensures empty days survive formatting without losing their visual separation.

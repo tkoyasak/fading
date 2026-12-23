@@ -22,7 +22,7 @@ impl Cmd for Open {
         let home = sh.current_dir();
         let home_str = home
             .to_str()
-            .context("FADING_HOME path is not valid UTF-8")?;
+            .context("HEADLOCK_HOME path is not valid UTF-8")?;
         let abs_path = format!("{home_str}/{rel_path}");
 
         if std::io::stdin().is_terminal() {

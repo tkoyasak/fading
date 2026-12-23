@@ -1,14 +1,14 @@
 use-grammars = { only = ["markdown"] }
 
-[language-server.fading]
-command = "fading"
+[language-server.headlock]
+command = "headlock"
 args = ["ls"]
 
 [[language]]
 name = "markdown"
 file-types = [{ glob = "entries/*.md" }]
-language-servers = ["fading"]
-code-actions-on-save = ["source.updateMetadata.fading"]
+language-servers = ["headlock"]
+code-actions-on-save = ["source.updateMetadata.headlock"]
 
 [language.soft-wrap]
 enable = true

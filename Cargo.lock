@@ -473,50 +473,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fading-cli"
-version = "0.0.0"
-dependencies = [
- "aes-gcm",
- "anyhow",
- "base16ct",
- "fading-ls",
- "jiff",
- "mac-notification-sys",
- "shiguredo_s3",
- "ureq",
- "xflags",
- "xshell",
-]
-
-[[package]]
-name = "fading-ls"
-version = "0.0.0"
-dependencies = [
- "crop",
- "env_logger",
- "jiff",
- "log",
- "papaya",
- "proptest",
- "serde",
- "serde_json",
- "serial_test",
- "tokio",
- "toml",
- "tower",
- "tower-lsp-server",
- "tree-sitter",
- "tree-sitter-md",
-]
-
-[[package]]
-name = "fading-zed"
-version = "0.0.0"
-dependencies = [
- "zed_extension_api",
-]
-
-[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -733,6 +689,50 @@ name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+
+[[package]]
+name = "headlock-cli"
+version = "0.0.0"
+dependencies = [
+ "aes-gcm",
+ "anyhow",
+ "base16ct",
+ "headlock-ls",
+ "jiff",
+ "mac-notification-sys",
+ "shiguredo_s3",
+ "ureq",
+ "xflags",
+ "xshell",
+]
+
+[[package]]
+name = "headlock-ls"
+version = "0.0.0"
+dependencies = [
+ "crop",
+ "env_logger",
+ "jiff",
+ "log",
+ "papaya",
+ "proptest",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "tokio",
+ "toml",
+ "tower",
+ "tower-lsp-server",
+ "tree-sitter",
+ "tree-sitter-md",
+]
+
+[[package]]
+name = "headlock-zed"
+version = "0.0.0"
+dependencies = [
+ "zed_extension_api",
+]
 
 [[package]]
 name = "heck"

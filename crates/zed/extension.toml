@@ -1,11 +1,11 @@
-name = "fading"
-description = "`fading` support."
-id = "fading"
+name = "headlock"
+description = "`headlock` support."
+id = "headlock"
 version = "0.0.0"
 schema_version = 1
 authors = ["tkoyasak"]
-repository = "https://github.com/tkoyasak/fading-crates"
+repository = "https://github.com/tkoyasak/headlock"
 
-[language_servers.fading]
-name = "fading ls"
+[language_servers.headlock]
+name = "headlock ls"
 language = "Markdown"

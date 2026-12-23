@@ -33,8 +33,8 @@ impl Backend {
 
 impl LanguageServer for Backend {
     async fn initialize(&self, params: InitializeParams) -> jsonrpc::Result<InitializeResult> {
-        debug!("fading-ls initialize.");
-        let fading_home = std::env::var("FADING_HOME").ok();
+        debug!("headlock-ls initialize.");
+        let headlock_home = std::env::var("HEADLOCK_HOME").ok();
         let workspace_path = params
             .workspace_folders
             .as_ref()
@@ -42,24 +42,24 @@ impl LanguageServer for Backend {
             .and_then(|folders| folders.first())
             .map(|folder| folder.uri.path().as_str());
 
-        // Activate only when this single-root workspace is exactly FADING_HOME.
-        let is_fading_workspace = match (&fading_home, workspace_path) {
+        // Activate only when this single-root workspace is exactly HEADLOCK_HOME.
+        let is_headlock_workspace = match (&headlock_home, workspace_path) {
             (Some(home), Some(path)) => path == home.as_str(),
             _ => false,
         };
 
-        if is_fading_workspace {
-            debug!("fading-ls activating for workspace: {workspace_path:?}");
+        if is_headlock_workspace {
+            debug!("headlock-ls activating for workspace: {workspace_path:?}");
         } else {
             warn!(
-                "fading-ls not activating: FADING_HOME={fading_home:?}, workspace={workspace_path:?}"
+                "headlock-ls not activating: HEADLOCK_HOME={headlock_home:?}, workspace={workspace_path:?}"
             );
         }
 
-        if is_fading_workspace {
+        if is_headlock_workspace {
             Ok(InitializeResult {
                 server_info: Some(ServerInfo {
-                    name: "fading".to_string(),
+                    name: "headlock".to_string(),
                     version: Some(env!("CARGO_PKG_VERSION").to_string()),
                 }),
                 capabilities: ServerCapabilities {
@@ -98,14 +98,14 @@ impl LanguageServer for Backend {
     }
 
     async fn shutdown(&self) -> jsonrpc::Result<()> {
-        debug!("fading-ls shutdown.");
+        debug!("headlock-ls shutdown.");
         self.documents.pin().clear();
         Ok(())
     }
 
     async fn did_open(&self, params: DidOpenTextDocumentParams) {
         let uri = params.text_document.uri;
-        debug!("fading-ls did_open: {}", uri.path());
+        debug!("headlock-ls did_open: {}", uri.path());
         let version = params.text_document.version;
         let content = params.text_document.text;
         let doc = Document::new(Some(version), false, content);
@@ -114,13 +114,13 @@ impl LanguageServer for Backend {
 
     async fn did_close(&self, params: DidCloseTextDocumentParams) {
         let uri = &params.text_document.uri;
-        debug!("fading-ls did_close: {}", uri.path());
+        debug!("headlock-ls did_close: {}", uri.path());
         self.documents.pin().remove(uri);
     }
 
     async fn did_change(&self, params: DidChangeTextDocumentParams) {
         let uri = params.text_document.uri;
-        debug!("fading-ls did_change: {}", uri.path());
+        debug!("headlock-ls did_change: {}", uri.path());
         let new_version = params.text_document.version;
         let content_changes = params.content_changes;
 
@@ -133,7 +133,7 @@ impl LanguageServer for Backend {
 
     async fn did_save(&self, params: DidSaveTextDocumentParams) {
         let uri = params.text_document.uri;
-        debug!("fading-ls did_save: {}", uri.path());
+        debug!("headlock-ls did_save: {}", uri.path());
 
         // Clear modified flag if frontmatter.modified is already today
         self.documents.pin().update(uri, |doc| {
@@ -150,7 +150,7 @@ impl LanguageServer for Backend {
         params: DocumentDiagnosticParams,
     ) -> jsonrpc::Result<DocumentDiagnosticReportResult> {
         let uri = &params.text_document.uri;
-        debug!("fading-ls diagnostic: {}", uri.path());
+        debug!("headlock-ls diagnostic: {}", uri.path());
 
         let items = self
             .documents
@@ -175,7 +175,7 @@ impl LanguageServer for Backend {
         params: CodeActionParams,
     ) -> jsonrpc::Result<Option<CodeActionResponse>> {
         let uri = params.text_document.uri;
-        debug!("fading-ls code_action: {}", uri.path());
+        debug!("headlock-ls code_action: {}", uri.path());
 
         // Filter by context.only if specified
         if params.context.only.is_some_and(|only| {
@@ -220,7 +220,7 @@ mod tests {
             .params(json!({
                 "textDocument": {
                     "uri": uri,
-                    "languageId": "fading",
+                    "languageId": "headlock",
                     "version": 1,
                     "text": content
                 }
@@ -284,20 +284,20 @@ mod tests {
 
     #[tokio::test]
     #[serial]
-    async fn test_initialize_with_fading_dir() {
+    async fn test_initialize_with_headlock_dir() {
         unsafe {
-            std::env::set_var("FADING_HOME", "/workspace/fading");
+            std::env::set_var("HEADLOCK_HOME", "/workspace/headlock");
         }
         let (mut service, _) = LspService::new(Backend::new);
 
-        let request = initialize_request(1, "file:///workspace/fading");
+        let request = initialize_request(1, "file:///workspace/headlock");
         let response = send(&mut service, request).await.unwrap();
 
         let result = response.result().expect("should have result");
         let result_str = result.to_string();
         assert!(
-            result_str.contains("fading"),
-            "result should contain 'fading'"
+            result_str.contains("headlock"),
+            "result should contain 'headlock'"
         );
         assert!(
             result_str.contains("textDocumentSync"),
@@ -305,15 +305,15 @@ mod tests {
         );
 
         unsafe {
-            std::env::remove_var("FADING_HOME");
+            std::env::remove_var("HEADLOCK_HOME");
         }
     }
 
     #[tokio::test]
     #[serial]
-    async fn test_initialize_without_fading_dir() {
+    async fn test_initialize_without_headlock_dir() {
         unsafe {
-            std::env::remove_var("FADING_HOME");
+            std::env::remove_var("HEADLOCK_HOME");
         }
         let (mut service, _) = LspService::new(Backend::new);
 
@@ -323,8 +323,8 @@ mod tests {
         let result = response.result().expect("should have result");
         let result_str = result.to_string();
         assert!(
-            !result_str.contains(r#""name":"fading""#),
-            "result should not contain 'fading' server info"
+            !result_str.contains(r#""name":"headlock""#),
+            "result should not contain 'headlock' server info"
         );
     }
 
@@ -332,7 +332,7 @@ mod tests {
     #[serial]
     async fn test_document_lifecycle() {
         unsafe {
-            std::env::set_var("FADING_HOME", "/workspace");
+            std::env::set_var("HEADLOCK_HOME", "/workspace");
         }
         let (mut service, _) = LspService::new(Backend::new);
 
@@ -367,7 +367,7 @@ mod tests {
 
         // Initialize
         unsafe {
-            std::env::set_var("FADING_HOME", "/workspace");
+            std::env::set_var("HEADLOCK_HOME", "/workspace");
         }
         send(&mut service, initialize_request(1, "file:///workspace")).await;
 
@@ -394,7 +394,7 @@ mod tests {
 
         // Initialize
         unsafe {
-            std::env::set_var("FADING_HOME", "/workspace");
+            std::env::set_var("HEADLOCK_HOME", "/workspace");
         }
         send(&mut service, initialize_request(1, "file:///workspace")).await;
 
@@ -422,7 +422,7 @@ mod tests {
 
         // Initialize
         unsafe {
-            std::env::set_var("FADING_HOME", "/workspace");
+            std::env::set_var("HEADLOCK_HOME", "/workspace");
         }
         send(&mut service, initialize_request(1, "file:///workspace")).await;
 
@@ -443,7 +443,7 @@ mod tests {
 
         // Initialize
         unsafe {
-            std::env::set_var("FADING_HOME", "/workspace");
+            std::env::set_var("HEADLOCK_HOME", "/workspace");
         }
         send(&mut service, initialize_request(1, "file:///workspace")).await;
 
@@ -475,7 +475,7 @@ mod tests {
 
         // Initialize
         unsafe {
-            std::env::set_var("FADING_HOME", "/workspace");
+            std::env::set_var("HEADLOCK_HOME", "/workspace");
         }
         send(&mut service, initialize_request(1, "file:///workspace")).await;
 
@@ -502,7 +502,7 @@ mod tests {
 
         // Initialize
         unsafe {
-            std::env::set_var("FADING_HOME", "/workspace");
+            std::env::set_var("HEADLOCK_HOME", "/workspace");
         }
         send(&mut service, initialize_request(1, "file:///workspace")).await;
 
@@ -533,7 +533,7 @@ mod tests {
 
         // Initialize
         unsafe {
-            std::env::set_var("FADING_HOME", "/workspace");
+            std::env::set_var("HEADLOCK_HOME", "/workspace");
         }
         send(&mut service, initialize_request(1, "file:///workspace")).await;
 

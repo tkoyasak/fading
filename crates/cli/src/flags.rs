@@ -4,8 +4,8 @@ use anyhow::{Context, Result, anyhow, bail};
 use jiff::{ToSpan, Zoned, civil::Date};
 
 xflags::xflags! {
-    /// CLI for the `fading` language
-    cmd fading {
+    /// CLI for the `headlock` language
+    cmd headlock {
 
         /// Open an entry in Helix
         cmd open {

@@ -37,11 +37,11 @@ fn build_cipher(key_hex: &str) -> Result<Aes256Gcm> {
     let hex = key_hex.trim();
     anyhow::ensure!(
         hex.len() == 64,
-        "FADING_CLI_ENCRYPTION_KEY must be exactly 64 hex characters"
+        "HEADLOCK_CLI_ENCRYPTION_KEY must be exactly 64 hex characters"
     );
     let mut key_bytes = [0u8; 32];
     base16ct::mixed::decode(hex, &mut key_bytes)
-        .context("FADING_CLI_ENCRYPTION_KEY contains invalid hex characters")?;
+        .context("HEADLOCK_CLI_ENCRYPTION_KEY contains invalid hex characters")?;
     Ok(Aes256Gcm::new(&key_bytes.into()))
 }
 
@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn roundtrip() {
-        let plaintext = b"hello, fading!";
+        let plaintext = b"hello, headlock!";
         let ciphertext = encrypt(KEY, plaintext).unwrap();
         let recovered = decrypt(KEY, &ciphertext).unwrap();
         assert_eq!(recovered, plaintext);

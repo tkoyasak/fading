@@ -14,7 +14,7 @@ use tree_sitter::{Query, StreamingIterator};
 
 use crate::document::Document;
 
-pub const DIAGNOSTIC_SOURCE: &str = "fading";
+pub const DIAGNOSTIC_SOURCE: &str = "headlock";
 
 pub fn diagnose(doc: &Document, uri: &Uri) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();

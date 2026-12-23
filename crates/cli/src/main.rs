@@ -19,30 +19,30 @@ impl Ctx {
         let home = if cfg!(debug_assertions) {
             concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures").to_string()
         } else {
-            sh.var("FADING_HOME")?
+            sh.var("HEADLOCK_HOME")?
         };
         let sh = sh.with_current_dir(home);
         Ok(Self { sh })
     }
 
     pub fn cf_account_id(&self) -> anyhow::Result<String> {
-        Ok(self.sh.var("FADING_CLI_CF_ACCOUNT_ID")?)
+        Ok(self.sh.var("HEADLOCK_CLI_CF_ACCOUNT_ID")?)
     }
 
     pub fn r2_bucket(&self) -> anyhow::Result<String> {
-        Ok(self.sh.var("FADING_CLI_R2_BUCKET")?)
+        Ok(self.sh.var("HEADLOCK_CLI_R2_BUCKET")?)
     }
 
     pub fn r2_access_key_id(&self) -> anyhow::Result<String> {
-        Ok(self.sh.var("FADING_CLI_R2_ACCESS_KEY_ID")?)
+        Ok(self.sh.var("HEADLOCK_CLI_R2_ACCESS_KEY_ID")?)
     }
 
     pub fn r2_secret_access_key(&self) -> anyhow::Result<String> {
-        Ok(self.sh.var("FADING_CLI_R2_SECRET_ACCESS_KEY")?)
+        Ok(self.sh.var("HEADLOCK_CLI_R2_SECRET_ACCESS_KEY")?)
     }
 
     pub fn encryption_key(&self) -> anyhow::Result<String> {
-        Ok(self.sh.var("FADING_CLI_ENCRYPTION_KEY")?)
+        Ok(self.sh.var("HEADLOCK_CLI_ENCRYPTION_KEY")?)
     }
 }
 
@@ -52,15 +52,15 @@ pub trait Cmd {
 
 fn cmd_run() -> anyhow::Result<()> {
     let ctx = Ctx::new()?;
-    let flags = Fading::from_env()?;
+    let flags = Headlock::from_env()?;
     match flags.subcommand {
-        FadingCmd::Open(open) => open.run(ctx),
-        FadingCmd::New(new) => new.run(ctx),
-        FadingCmd::Stats(stats) => stats.run(ctx),
-        FadingCmd::Get(get) => get.run(ctx),
-        FadingCmd::Put(put) => put.run(ctx),
-        FadingCmd::Notify(notify) => notify.run(ctx),
-        FadingCmd::Ls(ls) => ls.run(ctx),
+        HeadlockCmd::Open(open) => open.run(ctx),
+        HeadlockCmd::New(new) => new.run(ctx),
+        HeadlockCmd::Stats(stats) => stats.run(ctx),
+        HeadlockCmd::Get(get) => get.run(ctx),
+        HeadlockCmd::Put(put) => put.run(ctx),
+        HeadlockCmd::Notify(notify) => notify.run(ctx),
+        HeadlockCmd::Ls(ls) => ls.run(ctx),
     }
 }
 

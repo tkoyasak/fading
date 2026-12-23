@@ -1,15 +1,15 @@
 [package]
-name = "fading-cli"
+name = "headlock-cli"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
 [[bin]]
-name = "fading"
+name = "headlock"
 path = "src/main.rs"
 
 [dependencies]
-fading-ls.workspace = true
+headlock-ls.workspace = true
 
 anyhow.workspace = true
 aes-gcm.workspace = true
