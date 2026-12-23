@@ -1,0 +1,15 @@
+[tools]
+oxfmt = "latest"
+betterleaks = "latest"
+
+[tasks.fmt]
+description = "Format code"
+run = ["cargo fmt", "oxfmt"]
+
+[tasks.check]
+description = "Check formatting and scan unpushed commits for secrets"
+run = [
+  "cargo fmt --check",
+  "oxfmt --check",
+  "betterleaks git --no-banner --redact --revision=origin/main..HEAD",
+]

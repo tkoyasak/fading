@@ -45,6 +45,16 @@ Sources are listed in `crates/xtask/works.txt`.
 
 ## Commands
 
+### Tools (`mise`)
+
+Tools are declared in `mise.toml`. There are no commit hooks; run the check by hand before pushing.
+
+```bash
+mise install     # Install the declared tools
+mise run fmt     # Format Rust, Markdown, TOML, YAML and JSON
+mise run check   # Check formatting and scan unpushed commits for secrets
+```
+
 ### Secrets (`secretspec`)
 
 Environment variables for CLI commands are managed via [secretspec](https://secretspec.dev). Profiles and vars are defined in `secretspec.toml`.
