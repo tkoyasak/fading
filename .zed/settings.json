@@ -1,0 +1,19 @@
+{
+  "enable_language_server": true,
+  "language_servers": ["oxfmt", "..."],
+  "lsp": {
+    "oxfmt": {
+      "initialization_options": {
+        "settings": {
+          "fmt.configPath": null,
+          "run": "onSave"
+        }
+      }
+    }
+  },
+  "format_on_save": "on",
+  "prettier": {
+    "allowed": false
+  },
+  "languages": {}
+}
