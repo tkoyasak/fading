@@ -2,7 +2,7 @@ mod corpus;
 mod fixtures;
 
 xflags::xflags! {
-    /// Developer tasks for the `fading` workspace
+    /// Developer tasks for the `headlock` workspace
     cmd xtask {
         /// Download the source corpus from AozoraTxt into the local cache
         cmd corpus {}

@@ -7,6 +7,7 @@ use xshell::cmd;
 
 use crate::{Cmd, Ctx, Get, Put, crypto::decrypt, crypto::encrypt};
 
+// Not `headlock.bundle`: `get` would miss backups already uploaded under this key.
 const R2_OBJECT_KEY: &str = "fading.bundle";
 const ERROR_CODE_REFERENCE: &str =
     "https://developers.cloudflare.com/r2/api/error-codes/#error-code-reference";

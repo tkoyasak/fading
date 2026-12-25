@@ -77,7 +77,7 @@ fn find_char_counts(sh: &Shell, from: Date, to: Date) -> Result<HashMap<Date, us
     Ok(map)
 }
 
-/// Parse a fading entry file's contents line by line and count characters per day.
+/// Parse a headlock entry file's contents line by line and count characters per day.
 /// Returns (date, char_count) for every written day within `from..=to` that has
 /// content, excluding empty entries and `<!-- -->` placeholders.
 fn parse_char_counts(content: &str, from: Date, to: Date) -> Vec<(Date, usize)> {

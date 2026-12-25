@@ -1,6 +1,6 @@
-# fading-ls
+# headlock-ls
 
-Language server implementation for the fading language.
+Language server implementation for the headlock language.
 
 ## Features
 
@@ -10,9 +10,9 @@ Incremental sync with UTF-8 position encoding.
 
 ### Code Actions
 
-| Action                         | Description                                                                                                                                   |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source.updateMetadata.fading` | Updates `modified` field to today's date. Triggers when document is modified, frontmatter is valid TOML, and `modified` is not already today. |
+| Action                           | Description                                                                                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source.updateMetadata.headlock` | Updates `modified` field to today's date. Triggers when document is modified, frontmatter is valid TOML, and `modified` is not already today. |
 
 ### Diagnostics
 
@@ -30,18 +30,18 @@ Incremental sync with UTF-8 position encoding.
 
 ## Configuration
 
-| Variable      | Required | Description                                       |
-| ------------- | -------- | ------------------------------------------------- |
-| `FADING_HOME` | Yes      | Must exactly match the workspace path to activate |
+| Variable        | Required | Description                                       |
+| --------------- | -------- | ------------------------------------------------- |
+| `HEADLOCK_HOME` | Yes      | Must exactly match the workspace path to activate |
 
 Only single-root workspaces are supported.
 
 ## Usage
 
-Via `fading-cli`:
+Via `headlock-cli`:
 
 ```bash
-fading ls
+headlock ls
 ```
 
 ### Editor Configuration
@@ -51,17 +51,17 @@ fading ls
 Add to `~/.config/helix/languages.toml`:
 
 ```toml
-[language-server.fading]
-command = "fading"
+[language-server.headlock]
+command = "headlock"
 args = ["ls"]
 
 [[language]]
 name = "markdown"
 file-types = [{ glob = "entries/*.md" }]
-language-servers = ["fading"]
-code-actions-on-save = ["source.updateMetadata.fading"]
+language-servers = ["headlock"]
+code-actions-on-save = ["source.updateMetadata.headlock"]
 ```
 
 #### Zed
 
-The `fading-zed` extension provides automatic integration.
+The `headlock-zed` extension provides automatic integration.

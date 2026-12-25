@@ -1,8 +1,8 @@
 use zed_extension_api as zed;
 
-struct FadingExtension;
+struct HeadlockExtension;
 
-impl zed::Extension for FadingExtension {
+impl zed::Extension for HeadlockExtension {
     fn new() -> Self {
         Self
     }
@@ -12,11 +12,11 @@ impl zed::Extension for FadingExtension {
         _language_server_id: &zed::LanguageServerId,
         worktree: &zed::Worktree,
     ) -> zed::Result<zed::Command> {
-        match worktree.which("fading") {
+        match worktree.which("headlock") {
             Some(path) => Ok(zed::Command::new(path).arg("ls")),
-            None => Err("`fading` bin not found.".to_string()),
+            None => Err("`headlock` bin not found.".to_string()),
         }
     }
 }
 
-zed::register_extension!(FadingExtension);
+zed::register_extension!(HeadlockExtension);

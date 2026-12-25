@@ -1,4 +1,4 @@
-//! Code actions for fading documents.
+//! Code actions for headlock documents.
 //!
 //! Provides code actions to automatically update the `modified` date in TOML frontmatter.
 
@@ -73,7 +73,7 @@ impl CodeActionProvider for MetadataProvider {
     }
 
     fn action_kind(&self) -> CodeActionKind {
-        CodeActionKind::new("source.updateMetadata.fading")
+        CodeActionKind::new("source.updateMetadata.headlock")
     }
 }
 

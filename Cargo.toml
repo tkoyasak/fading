@@ -9,7 +9,7 @@ rust-version = "1.93.0" # https://github.com/actions/runner-images
 
 [workspace.dependencies]
 # local crates
-fading-ls = { path = "crates/ls" }
+headlock-ls = { path = "crates/ls" }
 
 # non-local crates
 anyhow = { version = "1.0.102" }

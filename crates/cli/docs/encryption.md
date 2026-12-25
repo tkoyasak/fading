@@ -1,6 +1,6 @@
 # R2 Bundle Encryption
 
-`FADING_CLI_ENCRYPTION_KEY` が設定されている場合、R2 にアップロードする git bundle を AES-256-GCM で暗号化する。
+`HEADLOCK_CLI_ENCRYPTION_KEY` が設定されている場合、R2 にアップロードする git bundle を AES-256-GCM で暗号化する。
 
 ## AES（Advanced Encryption Standard）
 
@@ -43,4 +43,4 @@ AES-GCM = 暗号化 + 認証（AEAD: Authenticated Encryption with Associated Da
 openssl rand -hex 32   # → 64 文字の 16 進数文字列
 ```
 
-生成した値を `FADING_CLI_ENCRYPTION_KEY` に設定する。
+生成した値を `HEADLOCK_CLI_ENCRYPTION_KEY` に設定する。
