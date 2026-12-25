@@ -1,7 +1,7 @@
 use std::fmt::Write;
 
 use anyhow::{Context, Result, bail};
-use jiff::{ToSpan, Zoned, civil::Date};
+use jiff::{ToSpan, ZonedDateTime, civil::Date};
 
 use crate::{Cmd, Ctx, New, When, flags};
 
@@ -44,7 +44,7 @@ fn generate_entry(id: &str) -> Result<String> {
         .parse()
         .with_context(|| format!("Invalid month: {id}"))?;
 
-    let today = Zoned::now().strftime("%Y-%m-%d");
+    let today = ZonedDateTime::now().strftime("%Y-%m-%d");
     let mut content = String::with_capacity(1_000);
 
     write!(

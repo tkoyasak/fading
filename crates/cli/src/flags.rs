@@ -1,7 +1,7 @@
 use std::str::FromStr;
 
 use anyhow::{Context, Result, anyhow, bail};
-use jiff::{ToSpan, Zoned, civil::Date};
+use jiff::{ToSpan, ZonedDateTime, civil::Date};
 
 xflags::xflags! {
     /// CLI for the `headlock` language
@@ -85,7 +85,7 @@ impl FromStr for When {
 
 /// Today's date. Used by each command's `When` resolution.
 pub(crate) fn today() -> Date {
-    Zoned::now().date()
+    ZonedDateTime::now().date()
 }
 
 /// The date `n` months before today. Used by each command's `When` resolution.

@@ -2,7 +2,7 @@
 //!
 //! Provides code actions to automatically update the `modified` date in TOML frontmatter.
 
-use jiff::{Zoned, civil::Date};
+use jiff::{ZonedDateTime, civil::Date};
 use serde::{Deserialize, Serialize};
 use tower_lsp_server::ls_types::{
     CodeAction, CodeActionKind, CodeActionOrCommand, TextEdit, Uri, WorkspaceEdit,
@@ -99,7 +99,7 @@ fn toml_to_date(date: toml::value::Date) -> Option<Date> {
 }
 
 fn today() -> toml::value::Date {
-    date_to_toml(Zoned::now().date())
+    date_to_toml(ZonedDateTime::now().date())
 }
 
 fn update_metadata(fm: &str) -> Option<String> {

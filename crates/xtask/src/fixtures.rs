@@ -2,7 +2,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use anyhow::{Result, bail};
-use jiff::{ToSpan, Zoned, civil::Date};
+use jiff::{ToSpan, ZonedDateTime, civil::Date};
 use xshell::Shell;
 
 use crate::corpus::corpus_dir;
@@ -34,7 +34,7 @@ impl Cmd for Fixtures {
         let mut rng = Rng::new(cfg.seed);
         let mut cursor = 0usize;
 
-        let now = Zoned::now();
+        let now = ZonedDateTime::now();
         // Month index since year 0, walked backwards then forwards so output spans
         // the most recent `cfg.months` months ending at the current month.
         let start = now.year() as i32 * 12 + (now.month() as i32 - 1) - (cfg.months as i32 - 1);
