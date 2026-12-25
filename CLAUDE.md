@@ -30,7 +30,7 @@ modified = 2026-01-15
 
 ## Repository Structure
 
-Rust workspace (Edition 2024, MSRV 1.93.0).
+Rust workspace (Edition 2024, MSRV 1.100.1).
 
 - `crates/cli`: `headlock-cli` — CLI binary `hl` (open, new, stats, get, put, notify, ls commands)
 - `crates/ls`: `headlock-ls` — Language server (sync, code actions, diagnostics)
