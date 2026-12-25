@@ -97,9 +97,11 @@ impl Cmd for Put {
         for (name, value) in &req.headers {
             builder = builder.header(name, value);
         }
-        builder
-            .send(&req.body[..])
-            .map_err(|e| r2_error(e, "upload"))?;
+        let body = req
+            .body
+            .buffered()
+            .context("PUT request body is not buffered")?;
+        builder.send(body).map_err(|e| r2_error(e, "upload"))?;
 
         println!("R2: uploaded {}/{R2_OBJECT_KEY}", cfg.bucket);
         Ok(())
