@@ -216,7 +216,7 @@ impl DiagnosticProvider for HeadingProvider {
         let mut captures = cursor.captures(query, root, source.as_slice());
 
         while let Some((query_match, _)) = captures.next() {
-            for capture in query_match.captures {
+            for capture in query_match.captures() {
                 validate_heading(capture.node, source.as_slice(), &mut diagnostics);
             }
         }
@@ -351,7 +351,7 @@ fn validate_heading(node: tree_sitter::Node, source: &[u8], diagnostics: &mut Ve
     let range = Range::new(Position::new(line, 0), Position::new(line + 1, 0));
 
     let is_h6 = (0..node.child_count())
-        .filter_map(|i| node.child(i as u32))
+        .filter_map(|i| node.child(i))
         .any(|child| child.kind() == "atx_h6_marker");
 
     if !is_h6 {
@@ -365,7 +365,7 @@ fn validate_heading(node: tree_sitter::Node, source: &[u8], diagnostics: &mut Ve
     }
 
     let text = (0..node.child_count())
-        .filter_map(|i| node.child(i as u32))
+        .filter_map(|i| node.child(i))
         .find(|child| child.kind() == "inline")
         .and_then(|inline| inline.utf8_text(source).ok());
 
