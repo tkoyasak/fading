@@ -56,14 +56,6 @@ hl stats 2025-01-15  # Past year up to 2025-01-15
 Activity is scaled relative to the busiest day: its character count fills the
 cell, and the range up to it is split into four equal bands.
 
-### `hl get`
-
-Download the git bundle from R2 and fetch into the local repository.
-
-### `hl put`
-
-Upload the git bundle to R2.
-
 ### `hl notify`
 
 Display a macOS notification. Clicking "Open" opens today's entry in Helix.
@@ -81,13 +73,8 @@ Start the headlock language server.
 
 ## Configuration
 
-| Variable                            | Required     | Description                                                          |
-| ----------------------------------- | ------------ | -------------------------------------------------------------------- |
-| `HEADLOCK_HOME`                     | Yes          | Path to the headlock directory                                       |
-| `HEADLOCK_CLI_CF_ACCOUNT_ID`        | `get`, `put` | Cloudflare account ID                                                |
-| `HEADLOCK_CLI_R2_BUCKET`            | `get`, `put` | Cloudflare R2 bucket name                                            |
-| `HEADLOCK_CLI_R2_ACCESS_KEY_ID`     | `get`, `put` | R2 API token access key                                              |
-| `HEADLOCK_CLI_R2_SECRET_ACCESS_KEY` | `get`, `put` | R2 API token secret key                                              |
-| `HEADLOCK_CLI_ENCRYPTION_KEY`       | `get`, `put` | AES-256-GCM key for R2 bundle (64 hex chars; `openssl rand -hex 32`) |
+| Variable        | Required | Description                    |
+| --------------- | -------- | ------------------------------ |
+| `HEADLOCK_HOME` | Yes      | Path to the headlock directory |
 
 Entry file location: `${HEADLOCK_HOME}/entries/${YYYY-MM}.md`

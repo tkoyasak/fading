@@ -13,11 +13,7 @@ headlock-ls.workspace = true
 headlock-syntax.workspace = true
 
 anyhow.workspace = true
-aes-gcm.workspace = true
-base16ct.workspace = true
 jiff.workspace = true
 mac-notification-sys.workspace = true
-shiguredo_s3.workspace = true
-ureq.workspace = true
 xflags.workspace = true
 xshell.workspace = true

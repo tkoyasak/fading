@@ -32,7 +32,7 @@ modified = 2026-01-15
 
 Rust workspace (Edition 2024, MSRV 1.100.1).
 
-- `crates/cli`: `headlock-cli` — CLI binary `hl` (open, new, stats, get, put, notify, backup, ls commands)
+- `crates/cli`: `headlock-cli` — CLI binary `hl` (open, new, stats, notify, backup, ls commands)
 - `crates/ls`: `headlock-ls` — Language server (sync, code actions, diagnostics)
 - `crates/lint`: `headlock-lint` — Rules for month files, free of LSP types
 - `crates/syntax`: `headlock-syntax` — Parser and writer for month files
@@ -59,13 +59,13 @@ mise run check   # Check formatting and scan unpushed commits for secrets
 
 ### Secrets (`secretspec`)
 
-Environment variables for CLI commands are managed via [secretspec](https://secretspec.dev). Profiles and vars are defined in `secretspec.toml`.
+The restic credentials are managed via [secretspec](https://secretspec.dev). Profiles and vars are defined in `secretspec.toml`.
 
 ```bash
-secretspec run -- cargo run -p headlock-cli -- put
+secretspec run -- restic snapshots
 ```
 
-The `development` profile covers all `HEADLOCK_CLI_*` vars. `HEADLOCK_HOME` is not included (set separately).
+`HEADLOCK_HOME` is not included (set separately).
 
 ### Rust
 
@@ -84,8 +84,6 @@ cargo run -p headlock-cli -- new 2026-04
 cargo run -p headlock-cli -- stats
 cargo run -p headlock-cli -- stats 2026-04
 cargo run -p headlock-cli -- stats 1   # 1 month back
-cargo run -p headlock-cli -- get
-cargo run -p headlock-cli -- put
 cargo run -p headlock-cli -- notify
 cargo run -p headlock-cli -- ls
 
@@ -101,12 +99,7 @@ cargo xtask fixtures   # Regenerate fixtures/entries/*.md from the cached corpus
 
 - `xflags` macro generates argument parsing in `src/flags.rs`
 - Commands implement `Cmd` trait: `run(self) -> anyhow::Result<()>`
-- `HEADLOCK_HOME` env var is required for `open`, `new`, `get`, and `put` commands
-- `HEADLOCK_CLI_CF_ACCOUNT_ID` env var is required for `get`, `put` (Cloudflare account ID)
-- `HEADLOCK_CLI_R2_BUCKET` env var is required for `get`, `put` (R2 bucket name)
-- `HEADLOCK_CLI_R2_ACCESS_KEY_ID` env var is required for `get`, `put` (R2 API token access key)
-- `HEADLOCK_CLI_R2_SECRET_ACCESS_KEY` env var is required for `get`, `put` (R2 API token secret key)
-- `HEADLOCK_CLI_ENCRYPTION_KEY` env var is required for `get` and `put` (64 hex chars = 32-byte AES-256-GCM key; generate with `openssl rand -hex 32`)
+- `HEADLOCK_HOME` env var is required for every command in release builds
 
 ### Language Server (`headlock-ls`)
 

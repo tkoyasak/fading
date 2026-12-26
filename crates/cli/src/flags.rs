@@ -25,12 +25,6 @@ xflags::xflags! {
             optional when: When
         }
 
-        /// Download the git bundle from R2
-        cmd get {}
-
-        /// Upload the git bundle to R2
-        cmd put {}
-
         /// Send a time notification
         cmd notify {}
 
