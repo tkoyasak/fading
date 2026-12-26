@@ -701,10 +701,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "headlock-lint"
+version = "0.0.0"
+dependencies = [
+ "headlock-syntax",
+ "jiff",
+]
+
+[[package]]
 name = "headlock-ls"
 version = "0.0.0"
 dependencies = [
  "env_logger",
+ "headlock-lint",
  "headlock-syntax",
  "jiff",
  "log",

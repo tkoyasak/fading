@@ -34,6 +34,7 @@ Rust workspace (Edition 2024, MSRV 1.100.1).
 
 - `crates/cli`: `headlock-cli` — CLI binary `hl` (open, new, stats, get, put, notify, ls commands)
 - `crates/ls`: `headlock-ls` — Language server (sync, code actions, diagnostics)
+- `crates/lint`: `headlock-lint` — Rules for month files, free of LSP types
 - `crates/syntax`: `headlock-syntax` — Parser and writer for month files
 - `crates/zed`: `headlock-zed` — Zed editor extension (cdylib)
 - `crates/xtask`: `xtask` — developer tasks (fixture generation)
@@ -110,7 +111,7 @@ cargo xtask fixtures   # Regenerate fixtures/entries/*.md from the cached corpus
 ### Language Server (`headlock-ls`)
 
 - **Activation**: Only when `HEADLOCK_HOME` is the directory opened as the workspace (single-root only)
-- **Diagnostics**: `lint.rs` returns findings with byte spans; `diagnostics.rs` converts them to LSP
+- **Diagnostics**: `headlock_lint::lint` returns findings with byte spans; `diagnostics.rs` converts them to LSP
 - **Document storage**: `papaya::HashMap` for concurrent access
 - **Sync**: Full text, UTF-16 positions
 - **Parsing**: `headlock_syntax::parse` on every request, without a cached tree

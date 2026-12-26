@@ -9,6 +9,7 @@ rust-version = "1.100.1"
 
 [workspace.dependencies]
 # local crates
+headlock-lint = { path = "crates/lint" }
 headlock-ls = { path = "crates/ls" }
 headlock-syntax = { path = "crates/syntax" }
 

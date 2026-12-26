@@ -1,7 +1,7 @@
+use headlock_lint::{Finding, Severity, lint};
 use headlock_syntax::parse;
 use tower_lsp_server::ls_types::{Diagnostic, DiagnosticSeverity, NumberOrString, Uri};
 
-use crate::lint::{Finding, Severity, lint};
 use crate::position::range;
 
 pub const DIAGNOSTIC_SOURCE: &str = "headlock";

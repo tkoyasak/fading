@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+headlock-lint.workspace = true
 headlock-syntax.workspace = true
 
 env_logger.workspace = true

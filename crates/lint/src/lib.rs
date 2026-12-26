@@ -1,3 +1,5 @@
+//! Rules for headlock month files, independent of any editor protocol.
+
 use std::ops::Range;
 
 use headlock_syntax::{Field, Frontmatter, FrontmatterError, Heading, Journal, heading_text};
@@ -177,7 +179,8 @@ fn check_heading(heading: &Heading) -> Option<Finding> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use headlock_syntax::parse;
+    use headlock_syntax::{PLACEHOLDER, parse, render_month};
+    use jiff::civil::date;
 
     const FRONTMATTER: &str =
         "+++\nid = \"2026-01\"\ncreated = 2026-01-01\nmodified = 2026-01-15\n+++\n\n";
@@ -210,6 +213,16 @@ mod tests {
         );
         check_body("```\n# comment\n```\n", &[]);
         check(&FRONTMATTER.replace('\n', "\r\n"), &[]);
+    }
+
+    #[test]
+    fn rendered_month_has_no_findings() {
+        for month in 1..=12 {
+            let start = date(2028, month, 1);
+            let source = render_month(start, start, start, |_| PLACEHOLDER.to_string());
+            let findings = lint(&parse(&source), &format!("2028-{month:02}"));
+            assert!(findings.is_empty(), "{findings:?}");
+        }
     }
 
     #[test]

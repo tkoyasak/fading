@@ -1,0 +1,10 @@
+[package]
+name = "headlock-lint"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+headlock-syntax.workspace = true
+
+jiff.workspace = true

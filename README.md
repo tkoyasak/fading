@@ -27,12 +27,14 @@ specification.
 
 ## Packages
 
-| Package                    | Description                                                     |
-| -------------------------- | --------------------------------------------------------------- |
-| [headlock-cli](crates/cli) | Command-line interface (open, new, stats, get, put, notify, ls) |
-| [headlock-ls](crates/ls)   | Language server (sync, code actions, diagnostics)               |
-| [headlock-zed](crates/zed) | Zed editor extension                                            |
-| [xtask](crates/xtask)      | Developer tasks (fixture generation)                            |
+| Package                          | Description                                                     |
+| -------------------------------- | --------------------------------------------------------------- |
+| [headlock-cli](crates/cli)       | Command-line interface (open, new, stats, get, put, notify, ls) |
+| [headlock-ls](crates/ls)         | Language server (sync, code actions, diagnostics)               |
+| [headlock-lint](crates/lint)     | Rules for month files                                           |
+| [headlock-syntax](crates/syntax) | Parser and writer for month files                               |
+| [headlock-zed](crates/zed)       | Zed editor extension                                            |
+| [xtask](crates/xtask)            | Developer tasks (fixture generation)                            |
 
 ## License
 
