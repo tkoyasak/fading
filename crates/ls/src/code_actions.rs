@@ -1,34 +1,27 @@
 //! Code actions for headlock documents.
 
 use std::collections::HashMap;
-use std::ops::Range as ByteRange;
 
+use headlock_syntax::parse;
 use jiff::civil::Date;
-use serde::Deserialize;
-use toml::Spanned;
-use tower_lsp_server::ls_types::{
-    CodeAction, CodeActionKind, Position, Range, TextEdit, Uri, WorkspaceEdit,
-};
+use tower_lsp_server::ls_types::{CodeAction, CodeActionKind, TextEdit, Uri, WorkspaceEdit};
 
 use crate::document::Document;
-use crate::position::position;
+use crate::position::range;
 
 pub const UPDATE_METADATA: CodeActionKind = CodeActionKind::new("source.updateMetadata.headlock");
 
 /// Offers to set `modified` to `today` once the document has been edited.
 pub fn update_metadata(doc: &Document, uri: &Uri, today: Date) -> Option<CodeAction> {
-    if !doc.modified() {
+    if !doc.edited {
         return None;
     }
 
-    let (fm, fm_range) = doc.frontmatter()?;
-    let span = stale_modified(&fm, today)?;
-    let to_document = |offset| {
-        let Position { line, character } = position(&fm, offset);
-        Position::new(fm_range.start.line + line, character)
-    };
-    let range = Range::new(to_document(span.start), to_document(span.end));
-    let edit = TextEdit::new(range, today.to_string());
+    let modified = parse(&doc.text).frontmatter.ok()?.modified?;
+    if modified.value? == today {
+        return None;
+    }
+    let edit = TextEdit::new(range(&doc.text, modified.span), today.to_string());
 
     Some(CodeAction {
         title: "Update metadata".to_string(),
@@ -42,42 +35,31 @@ pub fn update_metadata(doc: &Document, uri: &Uri, today: Date) -> Option<CodeAct
     })
 }
 
-pub fn is_stamped(doc: &Document, today: Date) -> bool {
-    doc.frontmatter()
-        .and_then(|(fm, _)| modified_field(&fm))
-        .is_some_and(|(date, _)| date == today)
-}
-
-/// Returns the span of the `modified` value when it is not `today`.
-fn stale_modified(fm: &str, today: Date) -> Option<ByteRange<usize>> {
-    let (date, span) = modified_field(fm)?;
-    (date != today).then_some(span)
-}
-
-#[allow(clippy::cast_possible_wrap)]
-fn modified_field(fm: &str) -> Option<(Date, ByteRange<usize>)> {
-    #[derive(Deserialize)]
-    struct Metadata {
-        modified: Spanned<toml::value::Datetime>,
-    }
-
-    let modified = toml::from_str::<Metadata>(fm).ok()?.modified;
-    let date = modified.get_ref().date?;
-    let date = Date::new(date.year as i16, date.month as i8, date.day as i8).ok()?;
-    Some((date, modified.span()))
+pub fn is_stamped(text: &str, today: Date) -> bool {
+    parse(text)
+        .frontmatter
+        .is_ok_and(|frontmatter| frontmatter.modified.is_some_and(|m| m.value == Some(today)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use jiff::civil::date;
+    use tower_lsp_server::ls_types::Range;
 
     const TODAY: Date = date(2026, 1, 20);
+
+    fn doc(text: &str, edited: bool) -> Document {
+        Document {
+            text: text.into(),
+            edited,
+        }
+    }
 
     /// Applies the offered action to a document that has been edited.
     fn stamp(text: &str) -> Option<String> {
         let uri: Uri = "file:///2026-01.md".parse().unwrap();
-        let action = update_metadata(&Document::new(true, text), &uri, TODAY)?;
+        let action = update_metadata(&doc(text, true), &uri, TODAY)?;
         let mut edits = action.edit.unwrap().changes.unwrap().remove(&uri).unwrap();
         assert_eq!(edits.len(), 1);
         let edit = edits.remove(0);
@@ -103,15 +85,15 @@ mod tests {
     fn stamping_twice_changes_nothing() {
         let stamped = stamp("+++\nmodified = 2026-01-15\n+++\n").unwrap();
         assert_eq!(stamp(&stamped), None);
-        assert!(is_stamped(&Document::new(true, &stamped), TODAY));
+        assert!(is_stamped(&stamped, TODAY));
     }
 
     #[test]
     fn unedited_document_is_not_stamped() {
         let uri: Uri = "file:///2026-01.md".parse().unwrap();
-        let doc = Document::new(false, "+++\nmodified = 2026-01-15\n+++\n");
+        let doc = doc("+++\nmodified = 2026-01-15\n+++\n", false);
         assert!(update_metadata(&doc, &uri, TODAY).is_none());
-        assert!(!is_stamped(&doc, TODAY));
+        assert!(!is_stamped(&doc.text, TODAY));
     }
 
     #[test]

@@ -1,8 +1,14 @@
-use tower_lsp_server::ls_types::Position;
+use std::ops;
 
-/// Converts a byte offset into `text` to a zero-based UTF-16 position.
+use tower_lsp_server::ls_types::{Position, Range};
+
+/// Converts a byte range into `text` to a zero-based UTF-16 range.
+pub fn range(text: &str, span: ops::Range<usize>) -> Range {
+    Range::new(position(text, span.start), position(text, span.end))
+}
+
 #[allow(clippy::cast_possible_truncation)]
-pub fn position(text: &str, offset: usize) -> Position {
+fn position(text: &str, offset: usize) -> Position {
     let before = &text[..offset];
     let line_start = before.rfind('\n').map_or(0, |i| i + 1);
     let line = before.matches('\n').count();

@@ -1,0 +1,14 @@
+[package]
+name = "headlock-syntax"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+jiff.workspace = true
+pulldown-cmark.workspace = true
+serde.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

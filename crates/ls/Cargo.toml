@@ -5,19 +5,17 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+headlock-syntax.workspace = true
+
 env_logger.workspace = true
 jiff.workspace = true
 log.workspace = true
 papaya.workspace = true
-serde.workspace = true
 tokio.workspace = true
-toml.workspace = true
 tower-lsp-server.workspace = true
-tree-sitter.workspace = true
-tree-sitter-md.workspace = true
 
 [dev-dependencies]
-proptest.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 tower.workspace = true

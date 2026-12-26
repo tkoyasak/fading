@@ -16,17 +16,17 @@ Full sync with UTF-16 position encoding.
 
 ### Diagnostics
 
-| Diagnostic               | Description                                             |
-| ------------------------ | ------------------------------------------------------- |
-| `missing-frontmatter`    | Document lacks `+++` delimited TOML frontmatter         |
-| `invalid-toml`           | Frontmatter is not valid TOML                           |
-| `missing-field`          | Required field (`id`, `created`, `modified`) is missing |
-| `invalid-id-format`      | `id` is not in YYYY-MM format                           |
-| `invalid-date`           | Date field is invalid or malformed                      |
-| `created-after-modified` | `created` date is later than `modified` date            |
-| `invalid-heading-level`  | Entry heading is not h6 (`######`)                      |
-| `invalid-heading-format` | h6 heading doesn't match `YYYY-MM-DD Day` format        |
-| `id-filename-mismatch`   | `id` field doesn't match filename (without `.md`)       |
+| Diagnostic               | Description                                                      |
+| ------------------------ | ---------------------------------------------------------------- |
+| `missing-frontmatter`    | Document lacks `+++` delimited TOML frontmatter                  |
+| `invalid-toml`           | Frontmatter is not valid TOML                                    |
+| `missing-field`          | Required field (`id`, `created`, `modified`) is missing          |
+| `invalid-id-format`      | `id` is not in YYYY-MM format                                    |
+| `invalid-date`           | Date field is invalid or malformed                               |
+| `created-after-modified` | `created` date is later than `modified` date                     |
+| `invalid-heading-level`  | Entry heading is not h6 (`######`)                               |
+| `invalid-heading-format` | h6 heading isn't a date with its weekday, as in `2026-01-14 Wed` |
+| `id-filename-mismatch`   | `id` field doesn't match filename (without `.md`)                |
 
 ## Configuration
 

@@ -106,7 +106,10 @@ impl LanguageServer for Backend {
     async fn did_open(&self, params: DidOpenTextDocumentParams) {
         let uri = params.text_document.uri;
         debug!("headlock-ls did_open: {}", uri.path());
-        let doc = Document::new(false, &params.text_document.text);
+        let doc = Document {
+            text: params.text_document.text.into(),
+            edited: false,
+        };
         self.documents.pin().insert(uri, doc);
     }
 
@@ -125,22 +128,20 @@ impl LanguageServer for Backend {
             return;
         };
 
-        self.documents
-            .pin()
-            .update(uri, |_| Document::new(true, &change.text));
+        let doc = Document {
+            text: change.text.into(),
+            edited: true,
+        };
+        self.documents.pin().update(uri, |_| doc.clone());
     }
 
     async fn did_save(&self, params: DidSaveTextDocumentParams) {
         let uri = params.text_document.uri;
         debug!("headlock-ls did_save: {}", uri.path());
 
-        // Clear modified flag if frontmatter.modified is already today
-        self.documents.pin().update(uri, |doc| {
-            let mut new_doc = doc.clone();
-            if is_stamped(&new_doc, today()) {
-                new_doc.clear_modified();
-            }
-            new_doc
+        self.documents.pin().update(uri, |doc| Document {
+            text: doc.text.clone(),
+            edited: doc.edited && !is_stamped(&doc.text, today()),
         });
     }
 
@@ -155,7 +156,7 @@ impl LanguageServer for Backend {
             .documents
             .pin()
             .get(uri)
-            .map(|doc| diagnose(doc, uri))
+            .map(|doc| diagnose(&doc.text, uri))
             .unwrap_or_default();
 
         Ok(DocumentDiagnosticReportResult::Report(

@@ -6,6 +6,7 @@ mod backend;
 mod code_actions;
 mod diagnostics;
 mod document;
+mod lint;
 mod position;
 
 pub fn run() -> std::io::Result<()> {
