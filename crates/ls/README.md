@@ -12,7 +12,7 @@ Full sync with UTF-16 position encoding.
 
 | Action                           | Description                                                                                                                                   |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source.updateMetadata.headlock` | Updates `modified` field to today's date. Triggers when document is modified, frontmatter is valid TOML, and `modified` is not already today. |
+| `source.updateMetadata.headlock` | Sets the `modified` date to today and leaves the rest of the frontmatter as written. Offered when the document has been edited, the frontmatter is valid TOML, and `modified` is not already today. |
 
 ### Diagnostics
 

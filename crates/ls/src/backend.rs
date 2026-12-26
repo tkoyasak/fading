@@ -1,3 +1,4 @@
+use jiff::{ZonedDateTime, civil::Date};
 use log::{debug, warn};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{
@@ -12,7 +13,7 @@ use tower_lsp_server::ls_types::{
 };
 use tower_lsp_server::{Client, LanguageServer};
 
-use crate::code_actions::{code_actions, should_clear_modified, supported_action_kinds};
+use crate::code_actions::{UPDATE_METADATA, is_stamped, update_metadata};
 use crate::diagnostics::{DIAGNOSTIC_SOURCE, diagnose};
 use crate::document::Document;
 
@@ -76,7 +77,7 @@ impl LanguageServer for Backend {
                     )),
                     code_action_provider: Some(CodeActionProviderCapability::Options(
                         CodeActionOptions {
-                            code_action_kinds: Some(supported_action_kinds()),
+                            code_action_kinds: Some(vec![UPDATE_METADATA]),
                             ..Default::default()
                         },
                     )),
@@ -137,7 +138,7 @@ impl LanguageServer for Backend {
         // Clear modified flag if frontmatter.modified is already today
         self.documents.pin().update(uri, |doc| {
             let mut new_doc = doc.clone();
-            if should_clear_modified(&new_doc) {
+            if is_stamped(&new_doc, today()) {
                 new_doc.clear_modified();
             }
             new_doc
@@ -177,11 +178,11 @@ impl LanguageServer for Backend {
         debug!("headlock-ls code_action: {}", uri.path());
 
         // Filter by context.only if specified
-        if params.context.only.is_some_and(|only| {
-            !supported_action_kinds()
-                .iter()
-                .any(|kind| only.contains(kind))
-        }) {
+        if params
+            .context
+            .only
+            .is_some_and(|only| !only.contains(&UPDATE_METADATA))
+        {
             return Ok(None);
         }
 
@@ -189,10 +190,15 @@ impl LanguageServer for Backend {
             .documents
             .pin()
             .get(&uri)
-            .and_then(|doc| code_actions(doc, &uri));
+            .and_then(|doc| update_metadata(doc, &uri, today()))
+            .map(|action| vec![action.into()]);
 
         Ok(actions)
     }
+}
+
+fn today() -> Date {
+    ZonedDateTime::now().date()
 }
 
 #[cfg(test)]

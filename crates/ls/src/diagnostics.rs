@@ -13,6 +13,7 @@ use tower_lsp_server::ls_types::{
 use tree_sitter::{Query, StreamingIterator};
 
 use crate::document::Document;
+use crate::position::position;
 
 pub const DIAGNOSTIC_SOURCE: &str = "headlock";
 
@@ -287,24 +288,9 @@ fn toml_error_range(error: &toml::de::Error, fm: &str) -> Option<Range> {
 }
 
 fn offset_to_position(fm: &str, offset: usize) -> (u32, u32) {
-    let mut line = 1u32;
-    let mut col = 0u32;
-    let mut current_offset = 0usize;
-
-    for ch in fm.chars() {
-        if current_offset >= offset {
-            break;
-        }
-        if ch == '\n' {
-            line += 1;
-            col = 0;
-        } else {
-            col += ch.len_utf16() as u32;
-        }
-        current_offset += ch.len_utf8();
-    }
-
-    (line, col)
+    let Position { line, character } = position(fm, offset);
+    // The frontmatter text starts on the line after the opening `+++`.
+    (line + 1, character)
 }
 
 #[allow(clippy::cast_possible_wrap)]

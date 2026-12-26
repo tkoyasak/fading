@@ -4,6 +4,7 @@ mod backend;
 mod code_actions;
 mod diagnostics;
 mod document;
+mod position;
 
 pub fn run() -> std::io::Result<()> {
     tokio::runtime::Runtime::new()?.block_on(serve());
