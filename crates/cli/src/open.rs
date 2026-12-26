@@ -66,7 +66,7 @@ fn open_here(sh: &Shell, abs_path: &str, line: Option<usize>) -> Result<()> {
         None => abs_path.to_string(),
     };
     cmd!(sh, "hx {target}")
-        .run()
+        .run_interactive()
         .context("Failed to launch Helix")
 }
 
