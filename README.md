@@ -44,6 +44,8 @@ supplies the credentials declared in `secretspec.toml`. Install both globally.
 
 Set up the repository once, from this directory. Store `RESTIC_PASSWORD`
 somewhere other than this machine too: without it the backups cannot be read.
+`RESTIC_REPOSITORY` has the form
+`s3:https://<account id>.r2.cloudflarestorage.com/<bucket>/restic`.
 
 ```bash
 secretspec check                  # Prompt for the secrets that are not set
