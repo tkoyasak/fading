@@ -209,15 +209,15 @@ impl DiagnosticProvider for HeadingProvider {
         };
 
         let root = tree.block_tree().root_node();
-        let source = ctx.doc.source_bytes();
+        let source = ctx.doc.text().as_bytes();
 
         let query = heading_query();
         let mut cursor = tree_sitter::QueryCursor::new();
-        let mut captures = cursor.captures(query, root, source.as_slice());
+        let mut captures = cursor.captures(query, root, source);
 
         while let Some((query_match, _)) = captures.next() {
             for capture in query_match.captures() {
-                validate_heading(capture.node, source.as_slice(), &mut diagnostics);
+                validate_heading(capture.node, source, &mut diagnostics);
             }
         }
 
@@ -299,7 +299,7 @@ fn offset_to_position(fm: &str, offset: usize) -> (u32, u32) {
             line += 1;
             col = 0;
         } else {
-            col += 1;
+            col += ch.len_utf16() as u32;
         }
         current_offset += ch.len_utf8();
     }
@@ -390,7 +390,7 @@ mod tests {
     use super::*;
 
     fn make_doc(content: &str) -> Document {
-        Document::new(None, false, content.to_string())
+        Document::new(false, content)
     }
 
     fn test_uri(filename: &str) -> Uri {
@@ -476,6 +476,14 @@ mod tests {
             make_doc("+++\nid = \"2026-01\"\ncreated = 2026-01-01\nmodified = 2026-01-15\n+++\n");
         let diags = diagnose(&doc, &test_uri("2026-01"));
         assert!(!has_diagnostic_code(&diags, "id-filename-mismatch"));
+    }
+
+    #[test]
+    fn toml_error_column_counts_utf16_units() {
+        let doc = make_doc("+++\nid = \"あ𠮷\" x\n+++\n");
+        let diags = diagnose(&doc, &test_uri("2026-01.md"));
+        assert_eq!(diags.len(), 1);
+        assert_eq!(diags[0].range.start, Position::new(1, 11));
     }
 
     use proptest::prelude::*;

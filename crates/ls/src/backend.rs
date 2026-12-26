@@ -63,11 +63,11 @@ impl LanguageServer for Backend {
                     version: Some(env!("CARGO_PKG_VERSION").to_string()),
                 }),
                 capabilities: ServerCapabilities {
-                    position_encoding: Some(PositionEncodingKind::UTF8),
+                    position_encoding: Some(PositionEncodingKind::UTF16),
                     text_document_sync: Some(TextDocumentSyncCapability::Options(
                         TextDocumentSyncOptions {
                             open_close: Some(true),
-                            change: Some(TextDocumentSyncKind::INCREMENTAL),
+                            change: Some(TextDocumentSyncKind::FULL),
                             save: Some(TextDocumentSyncSaveOptions::SaveOptions(SaveOptions {
                                 include_text: Some(false),
                             })),
@@ -90,7 +90,7 @@ impl LanguageServer for Backend {
                     )),
                     ..Default::default()
                 },
-                offset_encoding: Some("utf-8".to_string()),
+                offset_encoding: None,
             })
         } else {
             Ok(Default::default())
@@ -106,9 +106,7 @@ impl LanguageServer for Backend {
     async fn did_open(&self, params: DidOpenTextDocumentParams) {
         let uri = params.text_document.uri;
         debug!("headlock-ls did_open: {}", uri.path());
-        let version = params.text_document.version;
-        let content = params.text_document.text;
-        let doc = Document::new(Some(version), false, content);
+        let doc = Document::new(false, &params.text_document.text);
         self.documents.pin().insert(uri, doc);
     }
 
@@ -121,14 +119,15 @@ impl LanguageServer for Backend {
     async fn did_change(&self, params: DidChangeTextDocumentParams) {
         let uri = params.text_document.uri;
         debug!("headlock-ls did_change: {}", uri.path());
-        let new_version = params.text_document.version;
-        let content_changes = params.content_changes;
 
-        self.documents.pin().update(uri, |doc| {
-            let mut new_doc = doc.clone();
-            new_doc.update(new_version, &content_changes);
-            new_doc
-        });
+        // Under full sync every change replaces the whole text, so the last one wins.
+        let Some(change) = params.content_changes.into_iter().next_back() else {
+            return;
+        };
+
+        self.documents
+            .pin()
+            .update(uri, |_| Document::new(true, &change.text));
     }
 
     async fn did_save(&self, params: DidSaveTextDocumentParams) {
@@ -278,6 +277,10 @@ mod tests {
             .finish()
     }
 
+    fn init_result(response: Response) -> InitializeResult {
+        serde_json::from_value(response.result().unwrap().clone()).unwrap()
+    }
+
     async fn send(service: &mut LspService<Backend>, request: Request) -> Option<Response> {
         service.ready().await.unwrap().call(request).await.unwrap()
     }
@@ -326,6 +329,28 @@ mod tests {
             !result_str.contains(r#""name":"headlock""#),
             "result should not contain 'headlock' server info"
         );
+    }
+
+    /// Zed advertises only UTF-16, which every client must support.
+    #[tokio::test]
+    #[serial]
+    async fn negotiates_utf16_positions_and_full_sync() {
+        unsafe {
+            std::env::set_var("HEADLOCK_HOME", "/workspace");
+        }
+        let (mut service, _) = LspService::new(Backend::new);
+        let response = send(&mut service, initialize_request(1, "file:///workspace")).await;
+
+        let capabilities = init_result(response.unwrap()).capabilities;
+        assert_eq!(
+            capabilities.position_encoding,
+            Some(PositionEncodingKind::UTF16)
+        );
+        let Some(TextDocumentSyncCapability::Options(sync)) = capabilities.text_document_sync
+        else {
+            panic!("expected sync options");
+        };
+        assert_eq!(sync.change, Some(TextDocumentSyncKind::FULL));
     }
 
     #[tokio::test]

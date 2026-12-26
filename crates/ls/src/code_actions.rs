@@ -122,11 +122,11 @@ mod tests {
     use std::str::FromStr;
 
     fn make_doc(content: &str) -> Document {
-        Document::new(None, false, content.to_string())
+        Document::new(false, content)
     }
 
     fn make_modified_doc(content: &str) -> Document {
-        Document::new(None, true, content.to_string())
+        Document::new(true, content)
     }
 
     fn uri() -> Uri {
@@ -336,11 +336,11 @@ mod tests {
             let uri = Uri::from_str("file:///test.md").unwrap();
 
             // Not modified → no actions
-            let doc_not_modified = Document::new(None, false, content.clone());
+            let doc_not_modified = Document::new(false, &content);
             prop_assert!(code_actions(&doc_not_modified, &uri).is_none());
 
             // Modified → has actions (if metadata is outdated)
-            let doc_modified = Document::new(None, true, content);
+            let doc_modified = Document::new(true, &content);
             let actions = code_actions(&doc_modified, &uri);
             prop_assert!(actions.is_some());
         }
@@ -354,7 +354,7 @@ mod tests {
         ) {
             let toml_str = toml::to_string(&metadata).unwrap();
             let content = format!("+++\n{}\n+++\n\nContent", toml_str);
-            let doc = Document::new(None, false, content);
+            let doc = Document::new(false, &content);
 
             let result = should_clear_modified(&doc);
             let expected = metadata.modified == today();

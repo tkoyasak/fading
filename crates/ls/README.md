@@ -6,7 +6,7 @@ Language server implementation for the headlock language.
 
 ### Text Document Synchronization
 
-Incremental sync with UTF-8 position encoding.
+Full sync with UTF-16 position encoding.
 
 ### Code Actions
 
