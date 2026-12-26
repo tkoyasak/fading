@@ -34,6 +34,9 @@ xflags::xflags! {
         /// Send a time notification
         cmd notify {}
 
+        /// Back up the journal to R2 with restic and verify the repository
+        cmd backup {}
+
         /// Start the language server
         cmd ls {}
     }

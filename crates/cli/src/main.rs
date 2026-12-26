@@ -1,3 +1,4 @@
+mod backup;
 mod crypto;
 mod flags;
 mod ls;
@@ -60,6 +61,7 @@ fn cmd_run() -> anyhow::Result<()> {
         HlCmd::Get(get) => get.run(ctx),
         HlCmd::Put(put) => put.run(ctx),
         HlCmd::Notify(notify) => notify.run(ctx),
+        HlCmd::Backup(backup) => backup.run(ctx),
         HlCmd::Ls(ls) => ls.run(ctx),
     }
 }

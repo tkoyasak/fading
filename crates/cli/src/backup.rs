@@ -1,0 +1,30 @@
+use anyhow::{Result, ensure};
+use xshell::cmd;
+
+use crate::{Backup, Cmd, Ctx};
+
+// Embedded, not looked up on disk: secretspec searches upward from the current
+// directory, and `hl` runs outside this repository.
+const SECRETSPEC_MANIFEST: &str = include_str!("../../../secretspec.toml");
+
+impl Cmd for Backup {
+    fn run(self, ctx: Ctx) -> Result<()> {
+        ensure!(
+            !cfg!(debug_assertions),
+            "Debug builds would back up the fixtures as the latest snapshot; use a release build"
+        );
+        let sh = ctx.sh;
+
+        let temp = sh.create_temp_dir()?;
+        let manifest = temp.path().join("secretspec.toml");
+        sh.write_file(&manifest, SECRETSPEC_MANIFEST)?;
+
+        cmd!(sh, "secretspec run --file {manifest} -- restic backup .").run_echo()?;
+        cmd!(
+            sh,
+            "secretspec run --file {manifest} -- restic check --read-data"
+        )
+        .run_echo()?;
+        Ok(())
+    }
+}

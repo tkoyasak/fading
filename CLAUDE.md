@@ -32,7 +32,7 @@ modified = 2026-01-15
 
 Rust workspace (Edition 2024, MSRV 1.100.1).
 
-- `crates/cli`: `headlock-cli` — CLI binary `hl` (open, new, stats, get, put, notify, ls commands)
+- `crates/cli`: `headlock-cli` — CLI binary `hl` (open, new, stats, get, put, notify, backup, ls commands)
 - `crates/ls`: `headlock-ls` — Language server (sync, code actions, diagnostics)
 - `crates/lint`: `headlock-lint` — Rules for month files, free of LSP types
 - `crates/syntax`: `headlock-syntax` — Parser and writer for month files

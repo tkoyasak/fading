@@ -27,14 +27,41 @@ specification.
 
 ## Packages
 
-| Package                          | Description                                                     |
-| -------------------------------- | --------------------------------------------------------------- |
-| [headlock-cli](crates/cli)       | Command-line interface (open, new, stats, get, put, notify, ls) |
-| [headlock-ls](crates/ls)         | Language server (sync, code actions, diagnostics)               |
-| [headlock-lint](crates/lint)     | Rules for month files                                           |
-| [headlock-syntax](crates/syntax) | Parser and writer for month files                               |
-| [headlock-zed](crates/zed)       | Zed editor extension                                            |
-| [xtask](crates/xtask)            | Developer tasks (fixture generation)                            |
+| Package                          | Description                                                             |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| [headlock-cli](crates/cli)       | Command-line interface (open, new, stats, get, put, notify, backup, ls) |
+| [headlock-ls](crates/ls)         | Language server (sync, code actions, diagnostics)                       |
+| [headlock-lint](crates/lint)     | Rules for month files                                                   |
+| [headlock-syntax](crates/syntax) | Parser and writer for month files                                       |
+| [headlock-zed](crates/zed)       | Zed editor extension                                                    |
+| [xtask](crates/xtask)            | Developer tasks (fixture generation)                                    |
+
+## Backup
+
+[restic](https://restic.net) keeps encrypted snapshots of `HEADLOCK_HOME` in
+Cloudflare R2, uncommitted changes included. [secretspec](https://secretspec.dev)
+supplies the credentials declared in `secretspec.toml`. Install both globally.
+
+Set up the repository once, from this directory. Store `RESTIC_PASSWORD`
+somewhere other than this machine too: without it the backups cannot be read.
+
+```bash
+secretspec check                  # Prompt for the secrets that are not set
+secretspec run -- restic init
+```
+
+Then back up from any directory:
+
+```bash
+hl backup                         # Take a snapshot and verify the repository
+```
+
+Inspect or restore the snapshots from this directory:
+
+```bash
+secretspec run -- restic snapshots
+secretspec run -- restic restore latest --target <dir>
+```
 
 ## License
 
