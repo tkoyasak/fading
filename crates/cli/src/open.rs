@@ -1,6 +1,7 @@
 use std::io::IsTerminal;
 
 use anyhow::{Context, Result, bail};
+use headlock_syntax::parse;
 use jiff::civil::Date;
 use xshell::{Shell, cmd};
 
@@ -51,13 +52,11 @@ impl When {
 
 /// Find the 1-indexed line number of the given date's heading in the file, if present.
 fn find_date_line(sh: &Shell, path: &str, date: Date) -> Option<usize> {
-    let prefix = format!("###### {}", date.strftime("%Y-%m-%d"));
     let content = sh.read_file(path).ok()?;
-    content
-        .lines()
-        .enumerate()
-        .find(|(_, line)| line.starts_with(&prefix))
-        .map(|(i, _)| i + 1)
+    parse(&content)
+        .entries()
+        .find(|entry| entry.date == date)
+        .map(|entry| entry.line)
 }
 
 /// Open the entry in Helix in the current terminal, inheriting this terminal.

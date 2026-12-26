@@ -1,7 +1,6 @@
-use std::fmt::Write;
-
 use anyhow::{Context, Result, bail};
-use jiff::{ToSpan, ZonedDateTime, civil::Date};
+use headlock_syntax::{PLACEHOLDER, render_month};
+use jiff::civil::Date;
 
 use crate::{Cmd, Ctx, New, When, flags};
 
@@ -44,32 +43,10 @@ fn generate_entry(id: &str) -> Result<String> {
         .parse()
         .with_context(|| format!("Invalid month: {id}"))?;
 
-    let today = ZonedDateTime::now().strftime("%Y-%m-%d");
-    let mut content = String::with_capacity(1_000);
-
-    write!(
-        content,
-        r#"+++
-id = "{id}"
-created = {today}
-modified = {today}
-+++
-"#
-    )?;
-
-    for date in start.series(1.days()).take(start.days_in_month() as usize) {
-        write!(
-            content,
-            r"
-###### {}
-
-<!-- -->
-",
-            date.strftime("%Y-%m-%d %a")
-        )?;
-    }
-
-    Ok(content)
+    let today = flags::today();
+    Ok(render_month(start, today, today, |_| {
+        PLACEHOLDER.to_string()
+    }))
 }
 
 #[cfg(test)]

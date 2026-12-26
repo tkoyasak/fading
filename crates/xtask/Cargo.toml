@@ -5,6 +5,8 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+headlock-syntax.workspace = true
+
 anyhow.workspace = true
 jiff.workspace = true
 xflags.workspace = true

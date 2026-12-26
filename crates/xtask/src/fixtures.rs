@@ -1,8 +1,8 @@
-use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use anyhow::{Result, bail};
-use jiff::{ToSpan, ZonedDateTime, civil::Date};
+use headlock_syntax::{PLACEHOLDER, render_month};
+use jiff::{ZonedDateTime, civil::Date};
 use xshell::Shell;
 
 use crate::corpus::corpus_dir;
@@ -228,34 +228,15 @@ fn gen_month(
     cfg: &Config,
 ) -> Result<String> {
     let start: Date = format!("{id}-01").parse()?;
-    let last = start.last_of_month();
 
-    let mut content = String::with_capacity(8_000);
-    write!(
-        content,
-        r#"+++
-id = "{id}"
-created = {created}
-modified = {modified}
-+++
-"#,
-        created = start.strftime("%Y-%m-%d"),
-        modified = last.strftime("%Y-%m-%d"),
-    )?;
-
-    for date in start.series(1.days()).take(start.days_in_month() as usize) {
-        write!(content, "\n###### {}\n\n", date.strftime("%Y-%m-%d %a"))?;
+    Ok(render_month(start, start, start.last_of_month(), |_| {
         if rng.f64() < cfg.p_empty {
-            content.push_str("<!-- -->\n");
+            PLACEHOLDER.to_string()
         } else {
             let target = sample_len(rng, cfg);
-            let body = build_entry(target, cursor, sentences, rng, cfg);
-            content.push_str(&body);
-            content.push('\n');
+            build_entry(target, cursor, sentences, rng, cfg)
         }
-    }
-
-    Ok(content)
+    }))
 }
 
 /// Sample a day's target character count from a log-normal distribution,

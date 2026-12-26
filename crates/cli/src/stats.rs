@@ -3,6 +3,7 @@ use std::fmt;
 use std::io::{self, Write as _};
 
 use anyhow::{Context, Result, bail};
+use headlock_syntax::{PLACEHOLDER, parse};
 use jiff::{ToSpan, civil::Date};
 use xshell::Shell;
 
@@ -77,64 +78,23 @@ fn find_char_counts(sh: &Shell, from: Date, to: Date) -> Result<HashMap<Date, us
     Ok(map)
 }
 
-/// Parse a headlock entry file's contents line by line and count characters per day.
-/// Returns (date, char_count) for every written day within `from..=to` that has
-/// content, excluding empty entries and `<!-- -->` placeholders.
+/// Count the characters of each day written within `from..=to`.
+/// Days that are empty or hold only the placeholder are left out.
 fn parse_char_counts(content: &str, from: Date, to: Date) -> Vec<(Date, usize)> {
-    let mut entries = Vec::new();
-    let mut current_date: Option<Date> = None;
-    let mut chars: usize = 0;
-    let mut in_frontmatter = false;
-    let mut first_line = true;
+    parse(content)
+        .entries()
+        .filter(|entry| (from..=to).contains(&entry.date))
+        .map(|entry| (entry.date, count_chars(entry.body)))
+        .filter(|(_, chars)| *chars > 0)
+        .collect()
+}
 
-    for line in content.lines() {
-        let trimmed = line.trim();
-
-        // Skip the TOML frontmatter delimited by `+++` at the top of the file.
-        if first_line {
-            first_line = false;
-            if trimmed == "+++" {
-                in_frontmatter = true;
-                continue;
-            }
-        }
-        if in_frontmatter {
-            if trimmed == "+++" {
-                in_frontmatter = false;
-            }
-            continue;
-        }
-
-        // An h6 heading (`###### YYYY-MM-DD ...`) starts a new entry. Exactly six
-        // `#` match: a seventh `#` falls where the prefix expects a space.
-        if let Some(rest) = line.strip_prefix("###### ") {
-            if let Some(date) = current_date.take()
-                && chars > 0
-            {
-                entries.push((date, chars));
-            }
-            // Out-of-range dates become `None`, so the content below is never counted.
-            current_date = rest
-                .get(..10)
-                .and_then(|s| s.parse().ok())
-                .filter(|d| (from..=to).contains(d));
-            chars = 0;
-            continue;
-        }
-
-        // Otherwise it's entry content; count its characters.
-        if current_date.is_some() && !trimmed.is_empty() && trimmed != "<!-- -->" {
-            chars += trimmed.chars().count();
-        }
-    }
-
-    if let Some(date) = current_date
-        && chars > 0
-    {
-        entries.push((date, chars));
-    }
-
-    entries
+fn count_chars(body: &str) -> usize {
+    body.lines()
+        .map(str::trim)
+        .filter(|line| *line != PLACEHOLDER)
+        .map(|line| line.chars().count())
+        .sum()
 }
 
 /// The contribution calendar for one window, renderable via [`fmt::Display`].
@@ -354,6 +314,12 @@ mod tests {
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[0], (date(2026, 1, 1), 5));
         assert_eq!(entries[1], (date(2026, 1, 2), 5));
+    }
+
+    #[test]
+    fn heading_inside_a_code_block_is_content() {
+        let content = "###### 2026-01-01 Thu\n\n```\n###### 2026-01-02 Fri\n```\n";
+        assert_eq!(parse(content), vec![(date(2026, 1, 1), 27)]);
     }
 
     #[test]

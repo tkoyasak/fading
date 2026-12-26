@@ -691,6 +691,7 @@ dependencies = [
  "anyhow",
  "base16ct",
  "headlock-ls",
+ "headlock-syntax",
  "jiff",
  "mac-notification-sys",
  "shiguredo_s3",
@@ -2352,6 +2353,7 @@ name = "xtask"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "headlock-syntax",
  "jiff",
  "xflags",
  "xshell",

@@ -10,6 +10,7 @@ path = "src/main.rs"
 
 [dependencies]
 headlock-ls.workspace = true
+headlock-syntax.workspace = true
 
 anyhow.workspace = true
 aes-gcm.workspace = true
