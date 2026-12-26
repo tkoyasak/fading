@@ -1,7 +1,6 @@
 use std::path::{Path, PathBuf};
 
 use jiff::{ZonedDateTime, civil::Date};
-use log::{debug, warn};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{
     CodeActionKind, CodeActionOptions, CodeActionParams, CodeActionProviderCapability,
@@ -14,6 +13,7 @@ use tower_lsp_server::ls_types::{
     TextDocumentSyncOptions, TextDocumentSyncSaveOptions, Uri, WorkspaceFolder,
 };
 use tower_lsp_server::{Client, LanguageServer};
+use tracing::{debug, warn};
 
 use crate::code_actions::{UPDATE_METADATA, is_stamped, update_metadata};
 use crate::diagnostics::{DIAGNOSTIC_SOURCE, diagnose};
