@@ -9,7 +9,6 @@ headlock-lint.workspace = true
 headlock-syntax.workspace = true
 
 jiff.workspace = true
-papaya.workspace = true
 tokio.workspace = true
 tower-lsp-server.workspace = true
 tracing.workspace = true

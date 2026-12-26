@@ -1,4 +1,6 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 use jiff::{ZonedDateTime, civil::Date};
 use tower_lsp_server::jsonrpc;
@@ -23,7 +25,7 @@ use crate::document::Document;
 pub struct Backend {
     _client: Client,
     home: Option<PathBuf>,
-    documents: papaya::HashMap<Uri, Document>,
+    documents: Mutex<HashMap<Uri, Document>>,
 }
 
 impl Backend {
@@ -31,8 +33,12 @@ impl Backend {
         Self {
             _client: client,
             home,
-            documents: papaya::HashMap::new(),
+            documents: Mutex::default(),
         }
+    }
+
+    fn documents(&self) -> MutexGuard<'_, HashMap<Uri, Document>> {
+        self.documents.lock().unwrap()
     }
 
     /// Whether the client opened `HEADLOCK_HOME` as its only workspace folder.
@@ -99,7 +105,7 @@ impl LanguageServer for Backend {
 
     async fn shutdown(&self) -> jsonrpc::Result<()> {
         debug!("headlock-ls shutdown.");
-        self.documents.pin().clear();
+        self.documents().clear();
         Ok(())
     }
 
@@ -107,16 +113,16 @@ impl LanguageServer for Backend {
         let uri = params.text_document.uri;
         debug!("headlock-ls did_open: {}", uri.path());
         let doc = Document {
-            text: params.text_document.text.into(),
+            text: params.text_document.text,
             edited: false,
         };
-        self.documents.pin().insert(uri, doc);
+        self.documents().insert(uri, doc);
     }
 
     async fn did_close(&self, params: DidCloseTextDocumentParams) {
         let uri = &params.text_document.uri;
         debug!("headlock-ls did_close: {}", uri.path());
-        self.documents.pin().remove(uri);
+        self.documents().remove(uri);
     }
 
     async fn did_change(&self, params: DidChangeTextDocumentParams) {
@@ -128,21 +134,21 @@ impl LanguageServer for Backend {
             return;
         };
 
-        let doc = Document {
-            text: change.text.into(),
-            edited: true,
-        };
-        self.documents.pin().update(uri, |_| doc.clone());
+        if let Some(doc) = self.documents().get_mut(&uri) {
+            doc.text = change.text;
+            doc.edited = true;
+        }
     }
 
     async fn did_save(&self, params: DidSaveTextDocumentParams) {
         let uri = params.text_document.uri;
         debug!("headlock-ls did_save: {}", uri.path());
 
-        self.documents.pin().update(uri, |doc| Document {
-            text: doc.text.clone(),
-            edited: doc.edited && !is_stamped(&doc.text, today()),
-        });
+        if let Some(doc) = self.documents().get_mut(&uri)
+            && is_stamped(&doc.text, today())
+        {
+            doc.edited = false;
+        }
     }
 
     async fn diagnostic(
@@ -153,8 +159,7 @@ impl LanguageServer for Backend {
         debug!("headlock-ls diagnostic: {}", uri.path());
 
         let items = self
-            .documents
-            .pin()
+            .documents()
             .get(uri)
             .map(|doc| diagnose(&doc.text, uri))
             .unwrap_or_default();
@@ -186,8 +191,7 @@ impl LanguageServer for Backend {
         }
 
         let actions = self
-            .documents
-            .pin()
+            .documents()
             .get(&uri)
             .and_then(|doc| update_metadata(doc, &uri, today()))
             .map(|action| vec![action.into()]);

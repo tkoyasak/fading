@@ -112,7 +112,7 @@ cargo xtask fixtures   # Regenerate fixtures/entries/*.md from the cached corpus
 
 - **Activation**: Only when `HEADLOCK_HOME` is the directory opened as the workspace (single-root only)
 - **Diagnostics**: `headlock_lint::lint` returns findings with byte spans; `diagnostics.rs` converts them to LSP
-- **Document storage**: `papaya::HashMap` for concurrent access
+- **Document storage**: `Mutex<HashMap>`; no handler holds the lock across an `await`
 - **Sync**: Full text, UTF-16 positions
 - **Parsing**: `headlock_syntax::parse` on every request, without a cached tree
 
