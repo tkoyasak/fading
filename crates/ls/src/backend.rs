@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use jiff::{ZonedDateTime, civil::Date};
 use log::{debug, warn};
 use tower_lsp_server::jsonrpc;
@@ -9,7 +11,7 @@ use tower_lsp_server::ls_types::{
     FullDocumentDiagnosticReport, InitializeParams, InitializeResult, PositionEncodingKind,
     RelatedFullDocumentDiagnosticReport, SaveOptions, ServerCapabilities, ServerInfo,
     TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions,
-    TextDocumentSyncSaveOptions, Uri,
+    TextDocumentSyncSaveOptions, Uri, WorkspaceFolder,
 };
 use tower_lsp_server::{Client, LanguageServer};
 
@@ -20,82 +22,79 @@ use crate::document::Document;
 #[derive(Debug)]
 pub struct Backend {
     _client: Client,
+    home: Option<PathBuf>,
     documents: papaya::HashMap<Uri, Document>,
 }
 
 impl Backend {
-    pub fn new(client: Client) -> Self {
+    pub fn new(client: Client, home: Option<PathBuf>) -> Self {
         Self {
             _client: client,
+            home,
             documents: papaya::HashMap::new(),
         }
+    }
+
+    /// Whether the client opened `HEADLOCK_HOME` as its only workspace folder.
+    fn is_home(&self, folders: &[WorkspaceFolder]) -> bool {
+        let (Some(home), [folder]) = (&self.home, folders) else {
+            return false;
+        };
+        folder
+            .uri
+            .to_file_path()
+            .is_some_and(|root| canonical(&root) == canonical(home))
     }
 }
 
 impl LanguageServer for Backend {
     async fn initialize(&self, params: InitializeParams) -> jsonrpc::Result<InitializeResult> {
         debug!("headlock-ls initialize.");
-        let headlock_home = std::env::var("HEADLOCK_HOME").ok();
-        let workspace_path = params
-            .workspace_folders
-            .as_ref()
-            .filter(|folders| folders.len() == 1)
-            .and_then(|folders| folders.first())
-            .map(|folder| folder.uri.path().as_str());
+        let folders = params.workspace_folders.unwrap_or_default();
 
-        // Activate only when this single-root workspace is exactly HEADLOCK_HOME.
-        let is_headlock_workspace = match (&headlock_home, workspace_path) {
-            (Some(home), Some(path)) => path == home.as_str(),
-            _ => false,
-        };
-
-        if is_headlock_workspace {
-            debug!("headlock-ls activating for workspace: {workspace_path:?}");
-        } else {
+        if !self.is_home(&folders) {
             warn!(
-                "headlock-ls not activating: HEADLOCK_HOME={headlock_home:?}, workspace={workspace_path:?}"
+                "headlock-ls not activating: HEADLOCK_HOME={:?}, workspace={folders:?}",
+                self.home
             );
+            return Ok(InitializeResult::default());
         }
 
-        if is_headlock_workspace {
-            Ok(InitializeResult {
-                server_info: Some(ServerInfo {
-                    name: "headlock".to_string(),
-                    version: Some(env!("CARGO_PKG_VERSION").to_string()),
-                }),
-                capabilities: ServerCapabilities {
-                    position_encoding: Some(PositionEncodingKind::UTF16),
-                    text_document_sync: Some(TextDocumentSyncCapability::Options(
-                        TextDocumentSyncOptions {
-                            open_close: Some(true),
-                            change: Some(TextDocumentSyncKind::FULL),
-                            save: Some(TextDocumentSyncSaveOptions::SaveOptions(SaveOptions {
-                                include_text: Some(false),
-                            })),
-                            ..Default::default()
-                        },
-                    )),
-                    code_action_provider: Some(CodeActionProviderCapability::Options(
-                        CodeActionOptions {
-                            code_action_kinds: Some(vec![UPDATE_METADATA]),
-                            ..Default::default()
-                        },
-                    )),
-                    diagnostic_provider: Some(DiagnosticServerCapabilities::Options(
-                        DiagnosticOptions {
-                            identifier: Some(DIAGNOSTIC_SOURCE.to_string()),
-                            inter_file_dependencies: false,
-                            workspace_diagnostics: false,
-                            ..Default::default()
-                        },
-                    )),
-                    ..Default::default()
-                },
-                offset_encoding: None,
-            })
-        } else {
-            Ok(Default::default())
-        }
+        Ok(InitializeResult {
+            server_info: Some(ServerInfo {
+                name: "headlock".to_string(),
+                version: Some(env!("CARGO_PKG_VERSION").to_string()),
+            }),
+            capabilities: ServerCapabilities {
+                position_encoding: Some(PositionEncodingKind::UTF16),
+                text_document_sync: Some(TextDocumentSyncCapability::Options(
+                    TextDocumentSyncOptions {
+                        open_close: Some(true),
+                        change: Some(TextDocumentSyncKind::FULL),
+                        save: Some(TextDocumentSyncSaveOptions::SaveOptions(SaveOptions {
+                            include_text: Some(false),
+                        })),
+                        ..Default::default()
+                    },
+                )),
+                code_action_provider: Some(CodeActionProviderCapability::Options(
+                    CodeActionOptions {
+                        code_action_kinds: Some(vec![UPDATE_METADATA]),
+                        ..Default::default()
+                    },
+                )),
+                diagnostic_provider: Some(DiagnosticServerCapabilities::Options(
+                    DiagnosticOptions {
+                        identifier: Some(DIAGNOSTIC_SOURCE.to_string()),
+                        inter_file_dependencies: false,
+                        workspace_diagnostics: false,
+                        ..Default::default()
+                    },
+                )),
+                ..Default::default()
+            },
+            offset_encoding: None,
+        })
     }
 
     async fn shutdown(&self) -> jsonrpc::Result<()> {
@@ -197,6 +196,11 @@ impl LanguageServer for Backend {
     }
 }
 
+/// Resolves symlinks and letter case, which a client may spell differently.
+fn canonical(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
+}
+
 fn today() -> Date {
     ZonedDateTime::now().date()
 }
@@ -204,155 +208,216 @@ fn today() -> Date {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde::{Serialize, de::DeserializeOwned};
     use serde_json::json;
-    use serial_test::serial;
     use tower::{Service, ServiceExt};
     use tower_lsp_server::LspService;
-    use tower_lsp_server::jsonrpc::{Request, Response};
+    use tower_lsp_server::jsonrpc::Request;
+    use tower_lsp_server::ls_types::{CodeActionOrCommand, NumberOrString, Position};
 
-    fn initialize_request(id: i64, uri: &str) -> Request {
-        Request::build("initialize")
-            .params(json!({
-                "capabilities": {},
-                "workspaceFolders": [{"uri": uri, "name": "workspace"}]
-            }))
-            .id(id)
-            .finish()
+    const URI: &str = "file:///home/entries/2026-01.md";
+    const VALID: &str = "+++\nid = \"2026-01\"\ncreated = 2026-01-01\nmodified = 2026-01-15\n+++\n";
+
+    /// Drives the server with the messages an editor sends.
+    struct Editor {
+        service: LspService<Backend>,
+        next_id: i64,
     }
 
-    fn did_open_request(uri: &str, content: &str) -> Request {
-        Request::build("textDocument/didOpen")
-            .params(json!({
-                "textDocument": {
-                    "uri": uri,
-                    "languageId": "headlock",
-                    "version": 1,
-                    "text": content
-                }
-            }))
-            .finish()
-    }
+    impl Editor {
+        fn new(home: Option<&str>) -> Self {
+            let home = home.map(PathBuf::from);
+            let (service, _) = LspService::new(|client| Backend::new(client, home));
+            Self {
+                service,
+                next_id: 1,
+            }
+        }
 
-    fn did_change_request(uri: &str, version: i32, text: &str) -> Request {
-        Request::build("textDocument/didChange")
-            .params(json!({
-                "textDocument": {"uri": uri, "version": version},
-                "contentChanges": [{"text": text}]
-            }))
-            .finish()
-    }
+        async fn start() -> Self {
+            let mut editor = Self::new(Some("/home"));
+            assert!(editor.activates(&["file:///home"]).await);
+            editor
+        }
 
-    fn did_save_request(uri: &str) -> Request {
-        Request::build("textDocument/didSave")
-            .params(json!({"textDocument": {"uri": uri}}))
-            .finish()
-    }
+        async fn initialize(&mut self, roots: &[&str]) -> InitializeResult {
+            let folders: Vec<_> = roots
+                .iter()
+                .map(|uri| json!({"uri": uri, "name": "workspace"}))
+                .collect();
+            self.request(
+                "initialize",
+                json!({"capabilities": {}, "workspaceFolders": folders}),
+            )
+            .await
+        }
 
-    fn did_close_request(uri: &str) -> Request {
-        Request::build("textDocument/didClose")
-            .params(json!({"textDocument": {"uri": uri}}))
-            .finish()
-    }
+        async fn activates(&mut self, roots: &[&str]) -> bool {
+            self.initialize(roots).await.server_info.is_some()
+        }
 
-    fn diagnostic_request(id: i64, uri: &str) -> Request {
-        Request::build("textDocument/diagnostic")
-            .params(json!({"textDocument": {"uri": uri}}))
-            .id(id)
-            .finish()
-    }
+        async fn open(&mut self, text: &str) {
+            let document =
+                json!({"uri": URI, "languageId": "markdown", "version": 1, "text": text});
+            self.notify("textDocument/didOpen", json!({"textDocument": document}))
+                .await;
+        }
 
-    fn code_action_request(id: i64, uri: &str) -> Request {
-        Request::build("textDocument/codeAction")
-            .params(json!({
-                "textDocument": {"uri": uri},
-                "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}},
-                "context": {"diagnostics": []}
-            }))
-            .id(id)
-            .finish()
-    }
+        async fn change(&mut self, text: &str) {
+            self.notify(
+                "textDocument/didChange",
+                json!({"textDocument": {"uri": URI, "version": 2}, "contentChanges": [{"text": text}]}),
+            )
+            .await;
+        }
 
-    fn code_action_request_with_only(id: i64, uri: &str, only: &[&str]) -> Request {
-        Request::build("textDocument/codeAction")
-            .params(json!({
-                "textDocument": {"uri": uri},
-                "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}},
-                "context": {"diagnostics": [], "only": only}
-            }))
-            .id(id)
-            .finish()
-    }
+        async fn save(&mut self) {
+            self.notify(
+                "textDocument/didSave",
+                json!({"textDocument": {"uri": URI}}),
+            )
+            .await;
+        }
 
-    fn init_result(response: Response) -> InitializeResult {
-        serde_json::from_value(response.result().unwrap().clone()).unwrap()
-    }
+        async fn close(&mut self) {
+            self.notify(
+                "textDocument/didClose",
+                json!({"textDocument": {"uri": URI}}),
+            )
+            .await;
+        }
 
-    async fn send(service: &mut LspService<Backend>, request: Request) -> Option<Response> {
-        service.ready().await.unwrap().call(request).await.unwrap()
+        async fn diagnostic_codes(&mut self) -> Vec<String> {
+            let report: DocumentDiagnosticReportResult = self
+                .request(
+                    "textDocument/diagnostic",
+                    json!({"textDocument": {"uri": URI}}),
+                )
+                .await;
+            let DocumentDiagnosticReportResult::Report(DocumentDiagnosticReport::Full(report)) =
+                report
+            else {
+                panic!("expected a full report");
+            };
+            report
+                .full_document_diagnostic_report
+                .items
+                .into_iter()
+                .map(|item| match item.code {
+                    Some(NumberOrString::String(code)) => code,
+                    code => panic!("unexpected code: {code:?}"),
+                })
+                .collect()
+        }
+
+        async fn action_titles(&mut self, only: Option<&[&str]>) -> Vec<String> {
+            let mut context = json!({"diagnostics": []});
+            if let Some(only) = only {
+                context["only"] = json!(only);
+            }
+            let start = Position::new(0, 0);
+            let actions: Option<CodeActionResponse> = self
+                .request(
+                    "textDocument/codeAction",
+                    json!({
+                        "textDocument": {"uri": URI},
+                        "range": {"start": start, "end": start},
+                        "context": context,
+                    }),
+                )
+                .await;
+            actions
+                .unwrap_or_default()
+                .into_iter()
+                .map(|action| match action {
+                    CodeActionOrCommand::CodeAction(action) => action.title,
+                    CodeActionOrCommand::Command(command) => panic!("unexpected {command:?}"),
+                })
+                .collect()
+        }
+
+        async fn request<T: DeserializeOwned>(
+            &mut self,
+            method: &'static str,
+            params: impl Serialize,
+        ) -> T {
+            let request = Request::build(method)
+                .params(json!(params))
+                .id(self.next_id)
+                .finish();
+            self.next_id += 1;
+            let response = self.service.ready().await.unwrap().call(request).await;
+            let response = response.unwrap().expect("a request gets a response");
+            serde_json::from_value(response.result().expect("a result").clone()).unwrap()
+        }
+
+        async fn notify(&mut self, method: &'static str, params: impl Serialize) {
+            let request = Request::build(method).params(json!(params)).finish();
+            let response = self.service.ready().await.unwrap().call(request).await;
+            assert!(response.unwrap().is_none());
+        }
     }
 
     #[tokio::test]
-    #[serial]
-    async fn test_initialize_with_headlock_dir() {
-        unsafe {
-            std::env::set_var("HEADLOCK_HOME", "/workspace/headlock");
-        }
-        let (mut service, _) = LspService::new(Backend::new);
-
-        let request = initialize_request(1, "file:///workspace/headlock");
-        let response = send(&mut service, request).await.unwrap();
-
-        let result = response.result().expect("should have result");
-        let result_str = result.to_string();
-        assert!(
-            result_str.contains("headlock"),
-            "result should contain 'headlock'"
-        );
-        assert!(
-            result_str.contains("textDocumentSync"),
-            "result should contain 'textDocumentSync'"
-        );
-
-        unsafe {
-            std::env::remove_var("HEADLOCK_HOME");
+    async fn activates_for_any_spelling_of_home() {
+        for (home, root) in [
+            ("/home", "file:///home"),
+            ("/home/", "file:///home"),
+            ("/home", "file:///home/"),
+            ("/my notes", "file:///my%20notes"),
+            ("/日記", "file:///%E6%97%A5%E8%A8%98"),
+        ] {
+            assert!(
+                Editor::new(Some(home)).activates(&[root]).await,
+                "{home} {root}"
+            );
         }
     }
 
+    #[cfg(unix)]
     #[tokio::test]
-    #[serial]
-    async fn test_initialize_without_headlock_dir() {
-        unsafe {
-            std::env::remove_var("HEADLOCK_HOME");
+    async fn activates_when_home_is_a_symlink() {
+        let dir = std::env::temp_dir().join(format!("headlock-ls-{}", std::process::id()));
+        let (target, link) = (dir.join("target"), dir.join("link"));
+        std::fs::create_dir_all(&target).unwrap();
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+
+        let root = Uri::from_file_path(&target).unwrap();
+        let active = Editor::new(link.to_str()).activates(&[root.as_str()]).await;
+
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(active);
+    }
+
+    #[tokio::test]
+    async fn stays_inactive_outside_home() {
+        for (home, roots) in [
+            (None, &["file:///home"][..]),
+            (Some("/home"), &["file:///other"]),
+            (Some("/home"), &["file:///home/entries"]),
+            (Some("/home"), &["file:///home", "file:///other"]),
+            (Some("/home"), &[]),
+        ] {
+            assert!(
+                !Editor::new(home).activates(roots).await,
+                "{home:?} {roots:?}"
+            );
         }
-        let (mut service, _) = LspService::new(Backend::new);
-
-        let request = initialize_request(1, "file:///workspace/other");
-        let response = send(&mut service, request).await.unwrap();
-
-        let result = response.result().expect("should have result");
-        let result_str = result.to_string();
-        assert!(
-            !result_str.contains(r#""name":"headlock""#),
-            "result should not contain 'headlock' server info"
-        );
     }
 
     /// Zed advertises only UTF-16, which every client must support.
     #[tokio::test]
-    #[serial]
     async fn negotiates_utf16_positions_and_full_sync() {
-        unsafe {
-            std::env::set_var("HEADLOCK_HOME", "/workspace");
-        }
-        let (mut service, _) = LspService::new(Backend::new);
-        let response = send(&mut service, initialize_request(1, "file:///workspace")).await;
+        let result = Editor::new(Some("/home"))
+            .initialize(&["file:///home"])
+            .await;
 
-        let capabilities = init_result(response.unwrap()).capabilities;
         assert_eq!(
-            capabilities.position_encoding,
+            result.capabilities.position_encoding,
             Some(PositionEncodingKind::UTF16)
         );
-        let Some(TextDocumentSyncCapability::Options(sync)) = capabilities.text_document_sync
+        let Some(TextDocumentSyncCapability::Options(sync)) =
+            result.capabilities.text_document_sync
         else {
             panic!("expected sync options");
         };
@@ -360,223 +425,51 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
-    async fn test_document_lifecycle() {
-        unsafe {
-            std::env::set_var("HEADLOCK_HOME", "/workspace");
-        }
-        let (mut service, _) = LspService::new(Backend::new);
+    async fn diagnostics_follow_the_open_text() {
+        let mut editor = Editor::start().await;
+        assert!(editor.diagnostic_codes().await.is_empty());
 
-        // Initialize
-        let init = initialize_request(1, "file:///workspace");
-        send(&mut service, init).await;
+        editor.open(VALID).await;
+        assert!(editor.diagnostic_codes().await.is_empty());
 
-        let uri = "file:///test.md";
-        let content = "+++\nid = \"2026-01\"\ncreated = 2026-01-01\nmodified = 2026-01-15\n+++\n";
+        editor.change("no frontmatter").await;
+        assert_eq!(editor.diagnostic_codes().await, ["missing-frontmatter"]);
 
-        // Open document (notification - no response)
-        let open = did_open_request(uri, content);
-        assert!(send(&mut service, open).await.is_none());
-
-        // Change document (notification - no response)
-        let change = did_change_request(uri, 2, "new content");
-        assert!(send(&mut service, change).await.is_none());
-
-        // Save document (notification - no response)
-        let save = did_save_request(uri);
-        assert!(send(&mut service, save).await.is_none());
-
-        // Close document (notification - no response)
-        let close = did_close_request(uri);
-        assert!(send(&mut service, close).await.is_none());
+        editor.close().await;
+        assert!(editor.diagnostic_codes().await.is_empty());
     }
 
     #[tokio::test]
-    #[serial]
-    async fn test_diagnostic_with_valid_document() {
-        let (mut service, _) = LspService::new(Backend::new);
+    async fn update_metadata_is_offered_only_after_an_edit() {
+        let mut editor = Editor::start().await;
+        editor.open(VALID).await;
+        assert!(editor.action_titles(None).await.is_empty());
 
-        // Initialize
-        unsafe {
-            std::env::set_var("HEADLOCK_HOME", "/workspace");
-        }
-        send(&mut service, initialize_request(1, "file:///workspace")).await;
-
-        let uri = "file:///test.md";
-        let content = "+++\nid = \"2026-01\"\ncreated = 2026-01-01\nmodified = 2026-01-15\n+++\n";
-
-        // Open document
-        send(&mut service, did_open_request(uri, content)).await;
-
-        // Request diagnostics
-        let response = send(&mut service, diagnostic_request(2, uri))
-            .await
-            .unwrap();
-        let result = response.result().expect("should have result");
-
-        // Valid document should have empty diagnostics
-        assert!(result.to_string().contains("items"));
+        editor.change(VALID).await;
+        assert_eq!(editor.action_titles(None).await, ["Update metadata"]);
     }
 
     #[tokio::test]
-    #[serial]
-    async fn test_diagnostic_with_invalid_document() {
-        let (mut service, _) = LspService::new(Backend::new);
-
-        // Initialize
-        unsafe {
-            std::env::set_var("HEADLOCK_HOME", "/workspace");
-        }
-        send(&mut service, initialize_request(1, "file:///workspace")).await;
-
-        let uri = "file:///test.md";
-        let content = "no frontmatter";
-
-        // Open document
-        send(&mut service, did_open_request(uri, content)).await;
-
-        // Request diagnostics
-        let response = send(&mut service, diagnostic_request(2, uri))
-            .await
-            .unwrap();
-        let result = response.result().expect("should have result");
-        let result_str = result.to_string();
-
-        // Invalid document should have diagnostics
-        assert!(result_str.contains("missing-frontmatter"));
+    async fn saving_an_unstamped_edit_keeps_the_action() {
+        let mut editor = Editor::start().await;
+        editor.open(VALID).await;
+        editor.change(VALID).await;
+        editor.save().await;
+        assert_eq!(editor.action_titles(None).await, ["Update metadata"]);
     }
 
     #[tokio::test]
-    #[serial]
-    async fn test_diagnostic_unknown_document() {
-        let (mut service, _) = LspService::new(Backend::new);
+    async fn update_metadata_respects_the_requested_kinds() {
+        let mut editor = Editor::start().await;
+        editor.open(VALID).await;
+        editor.change(VALID).await;
 
-        // Initialize
-        unsafe {
-            std::env::set_var("HEADLOCK_HOME", "/workspace");
+        for (only, offered) in [
+            ("source.updateMetadata.headlock", true),
+            ("quickfix", false),
+        ] {
+            let titles = editor.action_titles(Some(&[only])).await;
+            assert_eq!(!titles.is_empty(), offered, "{only}");
         }
-        send(&mut service, initialize_request(1, "file:///workspace")).await;
-
-        // Request diagnostics for unknown document
-        let response = send(&mut service, diagnostic_request(2, "file:///unknown.md"))
-            .await
-            .unwrap();
-        let result = response.result().expect("should have result");
-
-        // Unknown document should return empty diagnostics
-        assert!(result.to_string().contains("items"));
-    }
-
-    #[tokio::test]
-    #[serial]
-    async fn test_code_action_with_modified_outdated_document() {
-        let (mut service, _) = LspService::new(Backend::new);
-
-        // Initialize
-        unsafe {
-            std::env::set_var("HEADLOCK_HOME", "/workspace");
-        }
-        send(&mut service, initialize_request(1, "file:///workspace")).await;
-
-        let uri = "file:///test.md";
-        // Document with outdated modified date
-        let content = "+++\nid = \"2026-01\"\ncreated = 2026-01-01\nmodified = 2020-01-01\n+++\n";
-
-        // Open document
-        send(&mut service, did_open_request(uri, content)).await;
-
-        // Modify document to set modified flag
-        send(&mut service, did_change_request(uri, 2, content)).await;
-
-        // Request code actions
-        let response = send(&mut service, code_action_request(3, uri))
-            .await
-            .unwrap();
-        let result = response.result().expect("should have result");
-        let result_str = result.to_string();
-
-        // Should have updateMetadata action
-        assert!(result_str.contains("updateMetadata") || result_str.contains("Update metadata"));
-    }
-
-    #[tokio::test]
-    #[serial]
-    async fn test_code_action_with_unmodified_document() {
-        let (mut service, _) = LspService::new(Backend::new);
-
-        // Initialize
-        unsafe {
-            std::env::set_var("HEADLOCK_HOME", "/workspace");
-        }
-        send(&mut service, initialize_request(1, "file:///workspace")).await;
-
-        let uri = "file:///test.md";
-        let content = "+++\nid = \"2026-01\"\ncreated = 2026-01-01\nmodified = 2020-01-01\n+++\n";
-
-        // Open document (not modified)
-        send(&mut service, did_open_request(uri, content)).await;
-
-        // Request code actions without modifying
-        let response = send(&mut service, code_action_request(2, uri))
-            .await
-            .unwrap();
-        let result = response.result().expect("should have result");
-
-        // Unmodified document should have no actions (null)
-        assert!(result.is_null() || *result == "[]");
-    }
-
-    #[tokio::test]
-    #[serial]
-    async fn test_code_action_filtered_by_only() {
-        let (mut service, _) = LspService::new(Backend::new);
-
-        // Initialize
-        unsafe {
-            std::env::set_var("HEADLOCK_HOME", "/workspace");
-        }
-        send(&mut service, initialize_request(1, "file:///workspace")).await;
-
-        let uri = "file:///test.md";
-        let content = "+++\nid = \"2026-01\"\ncreated = 2026-01-01\nmodified = 2020-01-01\n+++\n";
-
-        // Open and modify document
-        send(&mut service, did_open_request(uri, content)).await;
-        send(&mut service, did_change_request(uri, 2, content)).await;
-
-        // Request with non-matching "only" filter
-        let response = send(
-            &mut service,
-            code_action_request_with_only(3, uri, &["quickfix"]),
-        )
-        .await
-        .unwrap();
-        let result = response.result().expect("should have result");
-
-        // Should return null when filter doesn't match
-        assert!(result.is_null());
-    }
-
-    #[tokio::test]
-    #[serial]
-    async fn test_shutdown_clears_documents() {
-        let (mut service, _) = LspService::new(Backend::new);
-
-        // Initialize
-        unsafe {
-            std::env::set_var("HEADLOCK_HOME", "/workspace");
-        }
-        send(&mut service, initialize_request(1, "file:///workspace")).await;
-
-        let uri = "file:///test.md";
-        let content = "+++\nid = \"2026-01\"\ncreated = 2026-01-01\nmodified = 2026-01-15\n+++\n";
-
-        // Open document
-        send(&mut service, did_open_request(uri, content)).await;
-
-        // Shutdown
-        let shutdown = Request::build("shutdown").id(2).finish();
-        let response = send(&mut service, shutdown).await.unwrap();
-        assert!(response.result().is_some());
     }
 }

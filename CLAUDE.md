@@ -108,10 +108,10 @@ cargo xtask fixtures   # Regenerate fixtures/entries/*.md from the cached corpus
 
 ### Language Server (`headlock-ls`)
 
-- **Activation**: Only when `HEADLOCK_HOME` env var exactly matches workspace path (single-root only)
-- **Provider pattern**: `CodeActionProvider` trait in `code_actions.rs`, `DiagnosticProvider` trait in `diagnostics.rs`
+- **Activation**: Only when `HEADLOCK_HOME` is the directory opened as the workspace (single-root only)
+- **Provider pattern**: `DiagnosticProvider` trait in `diagnostics.rs`
 - **Document storage**: `papaya::HashMap` for concurrent access
-- **Text operations**: `crop::Rope` for incremental edits
+- **Sync**: Full text, UTF-16 positions
 - **Parsing**: `tree-sitter-md` for heading analysis
 
 ## Testing
@@ -126,14 +126,7 @@ Uses `proptest` extensively. Convention: `ProptestConfig::with_cases(1000)`.
 - Prefer generating valid data directly over filtering (e.g., day offsets instead of regex dates)
 - Property test names start with `prop_`
 
-### Environment Variable Tests
-
-`std::env::set_var` / `remove_var` are **unsafe** in Edition 2024. Tests that mutate env vars must:
-
-1. Wrap calls in `unsafe { }` blocks
-2. Use `#[serial_test::serial]` to prevent parallel execution
-
 ### Per-Crate Test Notes
 
-- **headlock-ls backend**: Async tests with `#[tokio::test]` + `#[serial]`
+- **headlock-ls backend**: `Editor` in `backend.rs` drives the server with LSP messages (`#[tokio::test]`)
 - **headlock-zed**: No tests (thin wrapper around external API)

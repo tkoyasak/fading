@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use tower_lsp_server::{LspService, Server};
 
 mod backend;
@@ -17,7 +19,8 @@ async fn serve() {
     let stdin = tokio::io::stdin();
     let stdout = tokio::io::stdout();
 
-    let (service, socket) = LspService::new(backend::Backend::new);
+    let home = std::env::var_os("HEADLOCK_HOME").map(PathBuf::from);
+    let (service, socket) = LspService::new(|client| backend::Backend::new(client, home));
 
     Server::new(stdin, stdout, socket).serve(service).await;
 }

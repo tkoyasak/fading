@@ -10,8 +10,8 @@ Full sync with UTF-16 position encoding.
 
 ### Code Actions
 
-| Action                           | Description                                                                                                                                   |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Action                           | Description                                                                                                                                                                                         |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `source.updateMetadata.headlock` | Sets the `modified` date to today and leaves the rest of the frontmatter as written. Offered when the document has been edited, the frontmatter is valid TOML, and `modified` is not already today. |
 
 ### Diagnostics
@@ -30,9 +30,9 @@ Full sync with UTF-16 position encoding.
 
 ## Configuration
 
-| Variable        | Required | Description                                       |
-| --------------- | -------- | ------------------------------------------------- |
-| `HEADLOCK_HOME` | Yes      | Must exactly match the workspace path to activate |
+| Variable        | Required | Description                                   |
+| --------------- | -------- | --------------------------------------------- |
+| `HEADLOCK_HOME` | Yes      | Must be the directory opened as the workspace |
 
 Only single-root workspaces are supported.
 

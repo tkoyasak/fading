@@ -25,7 +25,6 @@ serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.149" }
 shiguredo_s3 = { version = "2026.1.0-canary.9" }
 ureq = { version = "3.3.0" }
-serial_test = { version = "4.0.1" }
 tokio = { version = "1.52.1", features = ["io-std", "macros", "rt", "rt-multi-thread"] }
 toml = { version = "1.1.2" }
 tower = { version = "0.5.3" }
