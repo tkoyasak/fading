@@ -19,10 +19,14 @@ impl Cmd for Backup {
         let manifest = temp.path().join("secretspec.toml");
         sh.write_file(&manifest, SECRETSPEC_MANIFEST)?;
 
-        cmd!(sh, "secretspec run --file {manifest} -- restic backup .").run_echo()?;
         cmd!(
             sh,
-            "secretspec run --file {manifest} -- restic check --read-data"
+            "secretspec run --file {manifest} --profile default -- restic backup ."
+        )
+        .run_echo()?;
+        cmd!(
+            sh,
+            "secretspec run --file {manifest} --profile default -- restic check --read-data"
         )
         .run_echo()?;
         Ok(())
