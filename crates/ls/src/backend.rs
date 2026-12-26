@@ -4,14 +4,14 @@ use jiff::{ZonedDateTime, civil::Date};
 use log::{debug, warn};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{
-    CodeActionOptions, CodeActionParams, CodeActionProviderCapability, CodeActionResponse,
-    DiagnosticOptions, DiagnosticServerCapabilities, DidChangeTextDocumentParams,
-    DidCloseTextDocumentParams, DidOpenTextDocumentParams, DidSaveTextDocumentParams,
-    DocumentDiagnosticParams, DocumentDiagnosticReport, DocumentDiagnosticReportResult,
-    FullDocumentDiagnosticReport, InitializeParams, InitializeResult, PositionEncodingKind,
-    RelatedFullDocumentDiagnosticReport, SaveOptions, ServerCapabilities, ServerInfo,
-    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions,
-    TextDocumentSyncSaveOptions, Uri, WorkspaceFolder,
+    CodeActionKind, CodeActionOptions, CodeActionParams, CodeActionProviderCapability,
+    CodeActionResponse, DiagnosticOptions, DiagnosticServerCapabilities,
+    DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
+    DidSaveTextDocumentParams, DocumentDiagnosticParams, DocumentDiagnosticReport,
+    DocumentDiagnosticReportResult, FullDocumentDiagnosticReport, InitializeParams,
+    InitializeResult, PositionEncodingKind, RelatedFullDocumentDiagnosticReport, SaveOptions,
+    ServerCapabilities, ServerInfo, TextDocumentSyncCapability, TextDocumentSyncKind,
+    TextDocumentSyncOptions, TextDocumentSyncSaveOptions, Uri, WorkspaceFolder,
 };
 use tower_lsp_server::{Client, LanguageServer};
 
@@ -176,11 +176,10 @@ impl LanguageServer for Backend {
         let uri = params.text_document.uri;
         debug!("headlock-ls code_action: {}", uri.path());
 
-        // Filter by context.only if specified
         if params
             .context
             .only
-            .is_some_and(|only| !only.contains(&UPDATE_METADATA))
+            .is_some_and(|only| !only.iter().any(|kind| includes(kind, &UPDATE_METADATA)))
         {
             return Ok(None);
         }
@@ -194,6 +193,15 @@ impl LanguageServer for Backend {
 
         Ok(actions)
     }
+}
+
+/// Kinds are hierarchical, so `source` also includes `source.updateMetadata`.
+fn includes(requested: &CodeActionKind, kind: &CodeActionKind) -> bool {
+    kind.as_str()
+        .strip_prefix(requested.as_str())
+        .is_some_and(|rest| {
+            requested == &CodeActionKind::EMPTY || rest.is_empty() || rest.starts_with('.')
+        })
 }
 
 /// Resolves symlinks and letter case, which a client may spell differently.
@@ -465,7 +473,12 @@ mod tests {
         editor.change(VALID).await;
 
         for (only, offered) in [
+            ("", true),
+            ("source", true),
+            ("source.updateMetadata", true),
             ("source.updateMetadata.headlock", true),
+            ("source.update", false),
+            ("source.updateMetadata.headlock.other", false),
             ("quickfix", false),
         ] {
             let titles = editor.action_titles(Some(&[only])).await;
