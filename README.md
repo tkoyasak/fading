@@ -55,8 +55,11 @@ secretspec run -- restic init
 Then back up from any directory:
 
 ```bash
-hl backup                         # Take a snapshot and verify the repository
+hl backup                         # Take a snapshot, delete old ones and verify the repository
 ```
+
+Each run keeps the last 7 daily, 5 weekly and 12 monthly snapshots and deletes
+the rest.
 
 Inspect or restore the snapshots from this directory:
 

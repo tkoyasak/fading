@@ -24,6 +24,13 @@ impl Cmd for Backup {
             "secretspec run --file {manifest} --profile default -- restic backup ."
         )
         .run_echo()?;
+        // Not `--keep-last 1`: a snapshot of a damaged journal would then delete
+        // the only good one.
+        cmd!(
+            sh,
+            "secretspec run --file {manifest} --profile default -- restic forget --keep-daily 7 --keep-weekly 5 --keep-monthly 12 --prune"
+        )
+        .run_echo()?;
         cmd!(
             sh,
             "secretspec run --file {manifest} --profile default -- restic check --read-data"

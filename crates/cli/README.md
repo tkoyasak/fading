@@ -62,10 +62,10 @@ Display a macOS notification. Clicking "Open" opens today's entry in Helix.
 
 ### `hl backup`
 
-Take a restic snapshot of `HEADLOCK_HOME`, uncommitted changes included, then
-read back the whole repository to verify it. Works from any directory. Needs
-`restic` and `secretspec` on `PATH`; see [Backup](../../README.md#backup) for the
-one-time setup.
+Take a restic snapshot of `HEADLOCK_HOME`, uncommitted changes included, delete
+the snapshots outside the retention policy, then read back the whole repository
+to verify it. Works from any directory. Needs `restic` and `secretspec` on
+`PATH`; see [Backup](../../README.md#backup) for the one-time setup.
 
 ### `hl ls`
 
